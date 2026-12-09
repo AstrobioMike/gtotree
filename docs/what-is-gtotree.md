@@ -52,7 +52,7 @@ Any combination of the following, with each genome's sequences retrieved and pre
 
 ### Optionally identify additional target genes of interest
 
-* GToTree can also search each genome for any additional genes of interest based on [Pfam](https://www.ebi.ac.uk/interpro/entry/pfam/) accessions (`-p`) or [KO](https://www.genome.jp/kegg/ko.html) accessions (`-K`, utilizing [KOFamScan](https://github.com/takaram/kofam_scan)), and produces [Interactive Tree of Life](https://itol.embl.de/)-compatible annotation files for easy visualization (see the [example here](example-usage.md#visualization-of-gene-presenceabsence-across-the-bacterial-domain))
+* GToTree can also search each genome for any additional genes of interest based on [Pfam](https://www.ebi.ac.uk/interpro/entry/pfam/) accessions (`-p`) or [KO](https://www.genome.jp/kegg/ko.html) accessions (`-K`, utilizing [KOFamScan](https://github.com/takaram/kofam_scan)), and produces [Interactive Tree of Life](https://itol.embl.de/)-compatible annotation files for easy visualization (see the [example here](example-usage.md#nitrogen-fixation-genes-across-the-cyanobacteria))
 * an iToL annotation file marking each genome's input source is also produced automatically, so e.g. your own MAGs are easy to highlight among the references
 
 ### Filter genes and genomes

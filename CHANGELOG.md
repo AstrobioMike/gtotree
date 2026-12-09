@@ -35,13 +35,13 @@ my best to rapidly address anything!
 
 - 46 pre-packaged SCG-sets now ship, newly built from GTDB r232
   - run `gtt hmms` to see them all
-  - the original NCBI-taxonomy-based sets are still available via manual download from here
+  - the original NCBI-taxonomy-based sets are still available via manual download from [here](https://github.com/AstrobioMike/GToTree/releases/tag/original-SCG-HMMs)
 
 
 #### Make your own SCG-sets
 
 - `gtt gen-scg-hmms` is available to produce your own new single-copy gene HMMs for any group of input genomes, that can then be passed to GToTree for treeing
-  - you can point at a previously completed run with the `--from-run` parameter in order to regenerate a SCG-set with some different parameters (like `--percent-single-copy` and `--max-hmms`) quickly without needed to do the full Pfam search on all genome again
+  - you can point at a previously completed run with the `--from-run` parameter in order to regenerate a SCG-set with some different parameters (like `--percent-single-copy` and `--max-hmms`) quickly without needing to do the full Pfam search on all genome again
 
 
 #### SCG-set auto-selection
@@ -71,11 +71,11 @@ my best to rapidly address anything!
   - `gtt update-headers` - modify the headers/labels in a previously complete GToTree run to add taxonomy info or labels from a mapping file
     - takes the output directory of a completed GToTree run and writes out a 
       new tree, alignment, and `genomes-summary-info.tsv` carrying updated genome labels
-    - can accept `-m`, `--add-gtdb-tax`, `--add-ncbi-tax`, and `-lineage-ranks` just like the main program
+    - can accept `-m`, `--add-gtdb-tax`, `--add-ncbi-tax`, and `--lineage-ranks` just like the main program
     - puts new outputs in a new directory, it does not overwrite the originals
     - creates a "label-map.tsv" tracking changed labels
     - regenerates any iToL files for any Pfam/KO searches the original run did
-  - `gtt dl-ncbi-assembly` - download genome assemblies based on GTDB/NCBI taxonomy or input accessions
+  - `gtt dl-ncbi-assemblies` - download genome assemblies based on GTDB/NCBI taxonomy or input accessions
   - `gtt get-accs-from-gtdb` / `gtt get-accs-from-ncbi` - pull accessions based on taxonomy if you want them (though the main `gtotree` program does this for you now)
   - `gtt search-annotations` — search input genomes for target Pfams (`-p`) and/or KOs (`-K`)
   - `gtt itol` - various subcommands for generating iToL-compatible files that can be drag-and-dropped onto a tree in the iToL web interface
@@ -136,6 +136,7 @@ my best to rapidly address anything!
 - all reference data is now fetched over http rather than ftp, which helps users behind firewalls that might block ftp
 - reference datasets are drastically slimmed down and hosted as GitHub release assets, greatly speeding up any needed downloads
 - console output has more progress bars and fewer walls of text, and more steps are logged
+- pyrodigal is used instead of prodigal
 
 
 ---

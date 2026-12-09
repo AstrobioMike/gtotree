@@ -95,6 +95,6 @@ Then the new environment can be activated with `conda activate gtotree`.
 ---
 
 ## Versions of utilized programs
-Every GTOtree run produces a citations.txt file that holds the versions and citation info of all primary programs used. That should be the main source of truth for version tracking and citation info for GToTree and the wonderful tools it depends on.
+Every GToTree run produces a citations.txt file that holds the versions and citation info of all primary programs used. That should be the main source of truth for version tracking and citation info for GToTree and the wonderful tools it depends on.
 
 You can also check specific versions in your active conda gtotree environment with `conda list`.

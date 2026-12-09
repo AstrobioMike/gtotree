@@ -32,3 +32,10 @@ fi
 rm -rf build/ gtotree.egg-info/
 pip uninstall -y gtotree 2>/dev/null || true
 pip install --force-reinstall --no-build-isolation -e .
+pip install zensical # to view docs, bash docs/build-site.sh serve
+
+# to make a local one with no port accessible
+# bash docs/build-site.sh
+# sed 's#^site_dir: site#site_dir: site-offline\nuse_directory_urls: false#' mkdocs.yml > mkdocs-offline.yml
+# zensical build -f mkdocs-offline.yml
+# open site-offline/index.html

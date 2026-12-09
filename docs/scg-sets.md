@@ -20,27 +20,27 @@ We can view which are available by running **`gtt hmms`**.
 |Bacteria|domain|52|5146|family|
 |Acidobacteriota|phylum|97|985|genus|
 |Actinomycetota|phylum|92|1993|genus|
-|Aquificota|phylum|194|114|species|
+|Aquificota|phylum|192|114|species|
 |Armatimonadota|phylum|119|201|genus|
-|Babelota|phylum|108|112|genus|
+|Babelota|phylum|107|112|genus|
 |Bacillota|phylum|79|3257|genus|
-|Bacillota_I|phylum|71|513|genus|
+|Bacillota_I|phylum|70|513|genus|
 |Bacteroidota|phylum|118|2462|genus|
 |Bdellovibrionota|phylum|93|245|genus|
 |Campylobacterota|phylum|182|120|genus|
-|Chlamydiota|phylum|119|189|genus|
-|Chloroflexota|phylum|69|1061|genus|
+|Chlamydiota|phylum|117|189|genus|
+|Chloroflexota|phylum|68|1061|genus|
 |Cyanobacteriota|phylum|119|525|genus|
-|Deinococcota|phylum|132|55|genus|
+|Deinococcota|phylum|131|55|genus|
 |Desulfobacterota|phylum|101|918|genus|
 |Elusimicrobiota|phylum|107|112|genus|
-|Fibrobacterota|phylum|114|52|genus|
+|Fibrobacterota|phylum|113|52|genus|
 |Fidelibacterota|phylum|116|89|genus|
 |Fusobacteriota|phylum|129|142|species|
 |Gemmatimonadota|phylum|129|267|genus|
 |Myxococcota|phylum|86|129|genus|
 |Myxococcota_A|phylum|83|406|genus|
-|Nitrospinota|phylum|217|57|species|
+|Nitrospinota|phylum|216|57|species|
 |Nitrospirota|phylum|134|244|genus|
 |Omnitrophota|phylum|130|366|genus|
 |Patescibacteriota|phylum|53|3454|genus|
@@ -48,9 +48,9 @@ We can view which are available by running **`gtt hmms`**.
 |Pseudomonadota|phylum|97|4932|genus|
 |Spirochaetota|phylum|74|338|genus|
 |Synergistota|phylum|126|62|genus|
-|Thermotogota|phylum|161|117|species|
+|Thermotogota|phylum|159|117|species|
 |Verrucomicrobiota|phylum|95|694|genus|
-|Zixibacteria|phylum|149|107|genus|
+|Zixibacteria|phylum|148|107|genus|
 |Alphaproteobacteria|class|106|2343|genus|
 |Gammaproteobacteria|class|108|2550|genus|
 
@@ -61,11 +61,11 @@ We can view which are available by running **`gtt hmms`**.
 |Archaea|domain|51|492|family|
 |Asgardarchaeota|phylum|87|90|species|
 |Halobacteriota|phylum|112|225|genus|
-|Methanobacteriota|phylum|221|224|species|
+|Methanobacteriota|phylum|216|224|species|
 |Micrarchaeota|phylum|76|93|genus|
 |Nanobdellota|phylum|53|421|genus|
 |Thermoplasmatota|phylum|93|180|genus|
-|Thermoproteota|phylum|74|338|genus|
+|Thermoproteota|phylum|73|338|genus|
 
 #### Spanning more than one domain
 

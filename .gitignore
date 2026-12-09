@@ -15,3 +15,4 @@ scg-set-builds/
 # docs site build (docs/build-site.sh)
 .site-src/
 site/
+site-offline/

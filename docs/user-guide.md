@@ -58,11 +58,12 @@ Each of **`-a`**, **`-g`**, **`-f`**, and **`-A`** takes one or more values, and
 GToTree tells genome files from list files by their extension (`.fa`, `.fasta`, `.fna`, `.faa`, `.gb`, `.gbk`, `.gbff`, each optionally `.gz`), and for anything else by whether the file starts like a fasta or GenBank file. So, e.g., `-f my-list.txt extra-genome.fasta` works as expected. Anything given more than once is only used once.
 
 > **Working with many thousands of files:** when a shell wildcard like `fastas/*.fasta` matches a very large number of files, the shell itself can refuse to start the program with an "Argument list too long" error. That happens before GToTree runs, so GToTree can't catch it. The limit is on the total length of the command line: roughly 2 MB on Linux and 1 MB on macOS, which with typical path lengths is somewhere around 20,000-40,000 files on Linux and 10,000-20,000 on a Mac (fewer with long paths). Two ways around it, both with no limit:
+>
 > * put the pattern in quotes, e.g. `-f "fastas/*.fasta"`, so GToTree expands it rather than the shell
 > * or provide a single-column file listing the paths, e.g. made with `ls fastas/*.fasta > fasta-files.txt` (or `find fastas -name "*.fasta" > fasta-files.txt`, which also avoids the limit)
 
 #### NCBI Accessions
-You can specify which NCBI-archived genomes you'd like to incorporate by providing NCBI assembly accessions to the **`-a`** argument, directly and/or as a single-column file holding them. Such a file can be created "manually" by searching NCBI's website and downloading a results table, or generated at the command line with `gtt get-accs-from-ncbi` or `gtt get-accs-from-gtdb` – examples are on the [examples page here](example-usage.md#accessions).
+You can specify which NCBI-archived genomes you'd like to incorporate by providing NCBI assembly accessions to the **`-a`** argument, directly and/or as a single-column file holding them. Such a file can be created "manually" by searching NCBI's website and downloading a results table, or generated at the command line with `gtt get-accs-from-ncbi` or `gtt get-accs-from-gtdb` (see their help menus for usage).
 
 * Those provided can have version numbers (what comes after the "." in the accession, e.g. GCF_000153765.1), or they can be version-less (e.g. GCF_000153765). In the case where no version is provided, GToTree will automatically take the newest released version of that accession.
 * If any of the provided accessions cannot be found at NCBI, they will be reported in `run-files/removed-genomes.tsv`.
@@ -132,19 +133,23 @@ Each GToTree run creates an output directory to hold all of the output files. Th
 These live in the output sub-directory `run-files/`.
 
 **removed-genomes.tsv**
+
   * Every input genome that didn't make it into the final tree, at whatever stage it was dropped, in one table. Columns are `genome_id`, `input`, `source`, `stage_removed`, and `reason_removed`.
   * In v1 this information was spread across several files (`NCBI_accessions_not_found.txt`, `Genomes_removed_for_too_few_hits.tsv`, and others); it is all consolidated here now, with the `stage_removed` column telling you which case each row is.
 
 **SCG-info.tsv**
+
   * One row per target SCG, with how many genomes had hits to it at each stage, whether it was retained, and if not, why.
   * The genome counts are a funnel, each with a matching `perc_` column: `num_genomes_with_hit` (at least one hit, including multi-copy) → `num_genomes_after_copy_filtering` (contributed a usable sequence; multi-copy hits are dropped here unless `-B`/`--best-hit-mode` is set) → `num_genomes_after_length_filtering` (`-c`) → `num_genomes_after_genome_filtering` (`-G`).
   * A large drop from `num_genomes_with_hit` to `num_genomes_after_copy_filtering` means that SCG was frequently multi-copy across your input genomes.
   * The first three percentages are out of the genomes that made it to the HMM search; the last is out of the genomes still retained after genome filtering.
 
 **partitions.txt** and **partitions.nex**
+
   * Partition files compatible with treeing programs capable of using different models for each gene. See, for example, [iqtree's info here](http://www.iqtree.org/doc/Advanced-Tutorial).
 
 **run-data.json**
+
   * The run's internal state. This is what `-R`/`--resume` reads to pick a run back up.
 
 ---
@@ -171,7 +176,7 @@ By default GToTree won't write into an output directory that already exists. Pro
 #### Specify desired genome labels
 * **[-m \<file\>] specify desired genome labels**
 
-Often it is helpful to have specific labels for specific genomes in a tree (as exemplified in the [Alteromonas example](example-usage.md#mapping-file-for-labeling-specific-genomes)). GToTree adds lineage information to genomes that have it if we specify we want NCBI taxonomies added (with the `-t` flag) or GTDB taxonomy (with the `-D` flag). We can also swap labels of specific genomes we know we care about and want to be able to find more easily, or just append certain information to the label.
+Often it is helpful to have specific labels for specific genomes in a tree. GToTree adds lineage information to genomes that have it if we specify we want NCBI taxonomies added (with the `-t` flag) or GTDB taxonomy (with the `-D` flag). We can also swap labels of specific genomes we know we care about and want to be able to find more easily, or just append certain information to the label.
 
 Either or both of these can be done by providing a mapping file to the **`-m`** argument. It should be a 2- or 3-column tab-delimited file that has the initial genome ID in the first column (this will be either the NCBI accession or the file name, depending on how the input genome was provided). The second column may or may not be empty. If we want to specify the complete label ourselves for that genome, then we should put that new label in column 2. If we don't want to specify the complete label, leave column 2 empty. Column 3 may or may not be empty. If we'd like to append something to the label (whether that's the initial label, the modified lineage label, or the label we may have specified in column 2), then add that text to column 3. If there is nothing we want to append, we should leave column 3 empty.
 
@@ -200,7 +205,7 @@ By setting the **`-D`** flag, GToTree will add GTDB taxonomy information to the 
 #### Specify which taxonomic ranks to add to genome labels
 * **[-L \<str\>] default: domain,phylum,class,order,family,genus,species**
 
-Provide the **`-t`** or **`-D`** flag in order to add lineage info to the genome labels. By default this adds domain, phylum, class, genus, and species, where available. This may be suitable when making a tree across multiple domains, but may be unnecessarily cumbersome when just making a tree of one genus. You can specify which ranks you'd like added with the **`-L`** argument as a comma-separated list, e.g. `-L genus,species`.
+Provide the **`-t`** or **`-D`** flag in order to add lineage info to the genome labels. By default this adds all seven ranks (domain, phylum, class, order, family, genus, and species), where available. This may be suitable when making a tree across multiple domains, but may be unnecessarily cumbersome when just making a tree of one genus. You can specify which ranks you'd like added with the **`-L`** argument as a comma-separated list, e.g. `-L genus,species`.
 
 ---
 
@@ -329,8 +334,8 @@ GToTree fingerprints the inputs and settings of each run. On a resume, if anythi
 > **NOTE**  
 > In order to give conda more freedom in managing its environments, specific versions have been removed from the conda installation. If you installed with conda, and want to know the specific versions, you can check in the environment with `conda list`.
 
-### prodigal
-[Prodigal](https://github.com/hyattpd/Prodigal) is run with default settings other than setting the `-c` flag, which means only include complete genes (and `-q` to quiet its output).
+### prodigal (via pyrodigal)
+Genes are called in-process with [pyrodigal](https://github.com/althonos/pyrodigal), which implements [Prodigal](https://github.com/hyattpd/Prodigal)'s algorithm, rather than by running the `prodigal` program. It is run with default settings (single-genome mode) other than only including complete genes (Prodigal's `-c` flag), and it trains on the whole input genome.
 
 ### HMM searching
 HMM searches are performed in-process with [pyhmmer](https://pyhmmer.readthedocs.io/), rather than by shelling out to `hmmsearch`. The searches use the gathering thresholds (`--cut_ga`-equivalent) stored in the HMM profiles being used for cutoff values, as before. GToTree will exit up front if a provided HMM file has profiles lacking gathering thresholds.
