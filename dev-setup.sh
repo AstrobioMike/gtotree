@@ -32,7 +32,7 @@ fi
 rm -rf build/ gtotree.egg-info/
 pip uninstall -y gtotree 2>/dev/null || true
 pip install --force-reinstall --no-build-isolation -e .
-pip install zensical # to view docs, bash docs/build-site.sh serve
+pip install zensical # to view docs, zensical serve
 
 # to make a local one with no port accessible
 # bash docs/build-site.sh

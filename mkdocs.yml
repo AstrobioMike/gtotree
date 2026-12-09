@@ -5,8 +5,8 @@
 site_name: GToTree
 site_description: A user-friendly workflow for phylogenomics
 site_url: https://astrobiomike.org/gtotree/
-repo_url: https://github.com/AstrobioMike/GToTree
-repo_name: AstrobioMike/GToTree
+repo_url: https://github.com/astrobiomike/gtotree
+repo_name: AstrobioMike/gtotree
 docs_dir: .site-src
 site_dir: site
 theme:
