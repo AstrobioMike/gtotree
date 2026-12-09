@@ -416,7 +416,7 @@ ENTRIES = [
          "use muscle's standard alignment instead of super5",
          """
          Provide this flag to use muscle's standard alignment algorithm instead
-         of it's 'super5' algorithm.
+         of its 'super5' algorithm.
          """,
          FULL),
 

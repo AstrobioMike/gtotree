@@ -2,12 +2,11 @@
 
 ## v2.0.0 (DD-MMM-2026)
 
-### MAJOR VERSION INCREASE!
+### MAJOR VERSION UPDATE!
 GToTree v2 is a complete rewrite from the ground up. It used to be an ~5,000-line bash runner 
 with a large collection of standalone bash and python scripts. Now it's a python package. 
 
-Why did I do this? I don't know. It worked fine, and I've successfully maintained it for almost 7 years and
-700 citations the way it was. But here we are, and I think it's much better now :) 
+Why did I do this? I don't know. It worked fine, and I've successfully maintained it for almost 7 years and over 750 citations at this point the way it was, but here we are, ha. Either way, I think I've grown a little in the process, and I think it's much better now :) 
 
 There will likely be some snags I missed that will need to be worked out. If you hit any problems 
 or find yourself struggling to find something you used to use, please post an issue, and I will do 
@@ -99,7 +98,7 @@ my best to rapidly address anything!
 - default output directory is now `gtotree-output`
 - `-L`/`--lineage-ranks` defaults to all primary ranks (`domain,phylum,class,order,family,genus,species`)
 - `-T`/`--tree-program` now defaults to VeryFastTree (was FastTreeMP)
-- by default, muscle uses it's super5 alignment now, pass `-X` to tell GToTree to use the standard muscle alignment algorithm
+- by default, muscle uses its super5 alignment now, pass `-X` to tell GToTree to use the standard muscle alignment algorithm
 
 
 #### Filtering
