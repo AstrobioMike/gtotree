@@ -42,8 +42,14 @@ jobs:
     - name: Install package
       run: |
         conda run -n gtotree conda install gtotree -y
-        conda run -n gtotree pip uninstall -y gtotree 2>/dev/null || true # need this due to mac's problem with my dualing entry points of GToTree and gtotree
-        conda run -n gtotree pip install -e . # the editable install is so test coverages make sense
+        # swap the installed copy for an editable install, so test coverage makes sense.
+        # The conda-installed copy is removed by hand rather than with pip: on macOS's
+        # case-insensitive filesystem the `gtotree` and `GToTree` entry points are one file,
+        # so pip's uninstall (which `pip install -e .` also runs when it finds an existing
+        # install) fails trying to remove it twice
+        sp=$(conda run -n gtotree python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+        rm -rf "${sp}/gtotree" "${sp}"/gtotree-*.dist-info
+        conda run -n gtotree pip install -e . --no-deps
 
     - name: Check installed version
       run: conda run -n gtotree gtotree -v
