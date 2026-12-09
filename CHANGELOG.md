@@ -1,6 +1,6 @@
 # Change Log
 
-## v2.0.0 (DD-MMM-2026)
+## v2.0.0 (NOT YET RELEASED)
 
 ### MAJOR VERSION UPDATE!
 GToTree v2 is a complete rewrite from the ground up. It used to be an ~5,000-line bash runner 
