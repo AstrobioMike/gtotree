@@ -1,8 +1,6 @@
 """Unit tests for gtotree/utils/hmms/hmm_searching_engine.py."""
 
 import os
-import shutil
-import subprocess
 
 import pyhmmer.errors  # type: ignore
 import pytest  # type: ignore
@@ -17,6 +15,23 @@ from gtotree.utils.hmms.hmm_searching_engine import (
 GENOME = DATA_DIR / "mock-1.faa"
 
 
+def _hmm_without_ga(path):
+    """
+    The mock HMM renamed NOGA and with its gathering-threshold line removed. Edited
+    as text rather than built with the `hmmbuild` binary, which GToTree itself never
+    runs (and which aborts on the macOS CI runners).
+    """
+    lines = []
+    for line in open(MOCK_HMM):
+        if line.startswith("GA "):
+            continue
+        if line.startswith("NAME "):
+            line = "NAME  NOGA\n"
+        lines.append(line)
+    path.write_text("".join(lines))
+    return path
+
+
 def _rows(path):
     """Data rows of a tblout, as field lists (comments and blanks dropped)."""
     return [line.split()[:6] for line in open(path)
@@ -28,21 +43,15 @@ class TestGatheringCutoffs:
     def test_packaged_hmms_have_gathering_thresholds(self):
         assert profiles_missing_gathering_cutoffs(str(MOCK_HMM)) == []
 
-    @pytest.mark.skipif(shutil.which("hmmbuild") is None, reason="hmmbuild not on PATH")
     def test_profile_without_ga_is_reported(self, tmp_path):
         """Preflight uses this to reject a GA-less HMM once, before any work starts."""
-        hmm = tmp_path / "noga.hmm"
-        subprocess.run(["hmmbuild", "--amino", "-n", "NOGA", str(hmm), str(GENOME)],
-                       capture_output=True, check=True)
+        hmm = _hmm_without_ga(tmp_path / "noga.hmm")
 
         assert profiles_missing_gathering_cutoffs(str(hmm)) == ["NOGA"]
 
-    @pytest.mark.skipif(shutil.which("hmmbuild") is None, reason="hmmbuild not on PATH")
     def test_searching_without_ga_raises_rather_than_falling_back(self, tmp_path):
         """Falling back to an E-value cutoff would change which genes are called."""
-        hmm = tmp_path / "noga.hmm"
-        subprocess.run(["hmmbuild", "--amino", "-n", "NOGA", str(hmm), str(GENOME)],
-                       capture_output=True, check=True)
+        hmm = _hmm_without_ga(tmp_path / "noga.hmm")
 
         with pytest.raises(pyhmmer.errors.MissingCutoffs):
             search_one_genome(str(hmm), str(GENOME), str(tmp_path / "out.tbl"))
