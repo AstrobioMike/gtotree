@@ -11,6 +11,8 @@ There will likely be some snags I missed that will need to be worked out. If you
 
 **The documentation is no longer maintained at the github wiki. That will remain there as an archive for GToTree v1, but now the documentation lives at [astrobiomike.org/gtotree](https://astrobiomike.org/gtotree/).**
 
+> `GToTree` with capitals like that will still work when calling the program, but it may not tab-complete depending on your system (it will on Linux, it will not on Mac). The main call, and tab-completable-everywhere version, is now lowercase `gtotree`. I don't know what I was thinking 7 years ago when I first made it the capitalized verison.
+
 ### Added
 
 #### Reference genomes by taxonomy (`-w`)!
