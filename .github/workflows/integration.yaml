@@ -38,7 +38,9 @@ jobs:
     # the data tables go where the conda env's activation points GToTree (its own
     # share/ dir), so every run pulls them fresh, which is part of what's tested
     env:
-      WORK: ${{ github.workspace }}/../gtt-work
+      # inside the workspace (upload-artifact refuses paths with `..`), but not the repo root,
+      # so the installed package is what runs, not the checkout
+      WORK: ${{ github.workspace }}/gtt-work
 
     steps:
     - uses: actions/checkout@v5
@@ -130,7 +132,8 @@ jobs:
         cd "$WORK"
         conda run -n gtotree gtotree -w Nitrospirota --source ncbi --derep-rank family \
             -t -H Bacteria -j 4 -o ncbi-pull -N
-        test -s ncbi-pull/aligned-SCGs.faa
+        # with taxonomy added to the labels, the final alignment is the -mod-names one
+        test -s ncbi-pull/aligned-SCGs-mod-names.faa
 
     - name: Keep logs from a failed run
       if: failure()
@@ -138,6 +141,6 @@ jobs:
       with:
         name: integration-logs
         path: |
-          ${{ github.workspace }}/../gtt-work/*/gtotree-runlog.txt
-          ${{ github.workspace }}/../gtt-work/*/genomes-summary-info.tsv
+          gtt-work/*/gtotree-runlog.txt
+          gtt-work/*/genomes-summary-info.tsv
         if-no-files-found: ignore
