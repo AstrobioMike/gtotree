@@ -1,16 +1,15 @@
 # Change Log
 
-## v2.0.0 (NOT YET RELEASED)
+## v2.0.0 (9-Dec-2026)
 
-### MAJOR VERSION UPDATE!
-GToTree v2 is a complete rewrite from the ground up. It used to be an ~5,000-line bash runner 
-with a large collection of standalone bash and python scripts. Now it's a python package. 
+### MAJOR VERSION UPDATE 🎉
+GToTree v2 is a complete rewrite from the ground up. It used to be an ~5,000-line bash runner with a large collection of standalone bash and python scripts. Now it's a python package. 
 
-Why did I do this? I don't know. It worked fine, and I've successfully maintained it for almost 7 years and over 750 citations at this point the way it was, but here we are, ha. Either way, I think I've grown a little in the process, and I think it's much better now :) 
+Why did I do this? I don't know. It worked fine, and I've successfully maintained it for almost 7 years and ~750 citations at this point the way it was, ha. Seriously though, I think I've grown a little in the process, and GToTree is much better now :) 
 
-There will likely be some snags I missed that will need to be worked out. If you hit any problems 
-or find yourself struggling to find something you used to use, please post an issue, and I will do 
-my best to rapidly address anything!
+There will likely be some snags I missed that will need to be worked out. If you hit any problems or find yourself struggling to find something you used to use, please post an issue, and I will do my best to rapidly address anything!
+
+**The documentation is no longer maintained at the github wiki. That will remain there as an archive for GToTree v1, but now the documentation lives at [astrobiomike.org/gtotree](https://astrobiomike.org/gtotree/).**
 
 ### Added
 
@@ -113,7 +112,7 @@ my best to rapidly address anything!
   rather than the starting total
   - e.g., starting from 100 target genes with 20 filtered out for too few hits, the
     percentage is now taken against 80 rather than 100. Meaning, a genome needs to have 
-    >= 40 genes in order to meet the 0.5 default, rather than 50
+    \>= 40 genes in order to meet the 0.5 default, rather than 50
 
 
 #### Output files
