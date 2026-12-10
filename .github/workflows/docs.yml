@@ -1,10 +1,16 @@
 # Builds the docs site (docs/build-site.sh, Zensical) and publishes it with GitHub Pages at
 # https://astrobiomike.org/gtotree/ (the user site's custom domain carries over to project sites,
 # so this is the same page as https://astrobiomike.github.io/GToTree/).
-# Turn on with Settings > Pages > Source: "GitHub Actions", then uncomment the push trigger so
-# every change to the docs republishes the site.
+# Needs Settings > Pages > Source: "GitHub Actions". Runs when a push to master changes the docs
+# or the site config, on a release, or by hand from the Actions tab.
 name: docs
 on:
+  push:
+    branches: [master]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - ".github/workflows/docs.yml"
   release:
     types: [published]
   workflow_dispatch:
