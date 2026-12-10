@@ -55,14 +55,14 @@ about:
   license: "GPL-3.0-or-later"
   license_family: GPL3
   license_file: LICENSE
-  summary: "GToTree is a user-friendly workflow for phylogenomics."
+  summary: "GToTree: a user-friendly workflow for phylogenomics"
   dev_url: "https://github.com/AstrobioMike/GToTree"
   doc_url: "https://astrobiomike.org/gtotree/"
   description: |
 
     # GToTree - a user-friendly workflow for phylogenomics
 
-    GToTree is a user-friendly workflow for phylogenomics intended to give more researchers the capability to create phylogenomic trees. The open-access Bioinformatics Journal publication is available here (https://doi.org/10.1093/bioinformatics/btz188), and documentation and examples can be found here (https://astrobiomike.org/gtotree/).
+    GToTree is a user-friendly workflow for phylogenomics intended to give more researchers the capability to create phylogenomic trees. Documentation and examples can be found here (https://astrobiomike.org/gtotree/).
 
     Installation should be performed as:
 
@@ -74,9 +74,7 @@ extra:
   recipe-maintainers:
     - AstrobioMike
     - vinisalazar
-  # not noarch on purpose: the package installs both `gtotree` and `GToTree` entry points,
-  # which are one file on case-insensitive (macOS) filesystems, and it sets its data
-  # locations through an activation script
+  # not noarch on purpose
   skip-lints:
     - should_be_noarch_generic
     - should_be_noarch_python

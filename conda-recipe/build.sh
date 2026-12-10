@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 ## setting up directories
 mkdir -p ${PREFIX}/share/gtotree/ncbi_assembly_summaries/
@@ -33,7 +34,6 @@ echo 'export Pfam_data_dir=${CONDA_PREFIX}/share/gtotree/pfam_data/' >> ${PREFIX
 echo 'export LC_ALL="en_US.UTF-8"' >> ${PREFIX}/etc/conda/activate.d/gtotree.sh
 echo 'export LANG="en_US.UTF-8"' >> ${PREFIX}/etc/conda/activate.d/gtotree.sh
 
-# cp -r bin/ ${PREFIX}/bin/
 cp hmm_sets/*.tsv ${PREFIX}/share/gtotree/hmm_sets/
 cp LICENSE ${PREFIX}
 
