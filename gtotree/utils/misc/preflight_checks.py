@@ -393,7 +393,7 @@ def check_lineage(args):
         report_very_early_exit(suggest_help=True)
 
     if args.add_ncbi_tax and args.add_gtdb_tax:
-        report_message("You've specified add taxonomic info based on GTDB and NCBI taxonomies. "
+        report_message("You've specified to add taxonomic info based on both GTDB and NCBI taxonomies. "
                        "Please choose one or the other.")
         report_very_early_exit(suggest_help=True)
 

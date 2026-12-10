@@ -9,9 +9,9 @@ name: integration
 #   - `gtt dl-ncbi-assemblies` by accession, leaving gzipped genomes
 #   - a full GToTree run mixing every input route that touches the network: NCBI
 #     accessions (`-a`, given directly), a `-w` reference-taxon pull, the downloaded
-#     gzipped genomes as a quoted pattern (`-f`), a Pfam search (`-p`), and both
-#     taxonomy labelings (`-t`, `-D`)
-#   - a GTDB-sourced `-w` pull through `get-accs-from-gtdb`
+#     gzipped genomes as a quoted pattern (`-f`), a Pfam search (`-p`), and GTDB
+#     taxonomy labels (`-D`)
+#   - an NCBI-sourced `-w` pull with NCBI taxonomy labels (`--source ncbi`, `-t`)
 #   - `-R` on a finished run, which must say it's complete rather than redo it
 #
 # Each check asserts on the outputs (run-data.json, the tree, the summary table), not
@@ -91,7 +91,7 @@ jobs:
             -a GCF_000006945.2 GCF_000195955.2 \
             -w Nitrospirota --derep-rank order \
             -f "dl/*.gz" \
-            -p pfams.txt -t -D \
+            -p pfams.txt -D \
             -H Bacteria -j 4 -o mixed
         python3 - <<'EOF'
         import json, os, sys
@@ -121,16 +121,16 @@ jobs:
         cd "$WORK"
         out=$(conda run -n gtotree gtotree \
             -a GCF_000006945.2 GCF_000195955.2 -w Nitrospirota --derep-rank order \
-            -f "dl/*.gz" -p pfams.txt -t -D -H Bacteria -j 4 -o mixed -R 2>&1) || true
+            -f "dl/*.gz" -p pfams.txt -D -H Bacteria -j 4 -o mixed -R 2>&1) || true
         echo "$out" | tail -5
         echo "$out" | grep -qi "already finished"
 
-    - name: GTDB-sourced reference pull
+    - name: NCBI-sourced reference pull with NCBI taxonomy
       run: |
         cd "$WORK"
-        conda run -n gtotree gtotree -w Nitrospirota --source gtdb --derep-rank family \
-            -H Bacteria -j 4 -o gtdb-pull -N
-        test -s gtdb-pull/aligned-SCGs.faa
+        conda run -n gtotree gtotree -w Nitrospirota --source ncbi --derep-rank family \
+            -t -H Bacteria -j 4 -o ncbi-pull -N
+        test -s ncbi-pull/aligned-SCGs.faa
 
     - name: Keep logs from a failed run
       if: failure()
