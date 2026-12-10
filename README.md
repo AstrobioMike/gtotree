@@ -22,7 +22,7 @@ For an overview of what this is all about, see the [What is GToTree?](https://as
 **A quick [conda installation](https://astrobiomike.org/gtotree/installation/#conda-quickstart) can be run like so:**
 
 ```bash
-conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
+conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree=2
 ```
 
 **And making a phylogenomic tree can be as easy as naming the group you want included:**

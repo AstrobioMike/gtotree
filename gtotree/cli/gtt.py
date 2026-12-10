@@ -119,7 +119,7 @@ def print_overview():
 
     console.print()
     console.print(f"{'':>32}GToTree [green]{ver}[/green]")
-    console.print(f"{'':>24}github.com/AstrobioMike/GToTree")
+    console.print(f"{'':>27}astrobiomike.org/gtotree")
     console.print()
     console.print(f"{'':>28}OVERVIEW OF SUBCOMMANDS")
     console.print()

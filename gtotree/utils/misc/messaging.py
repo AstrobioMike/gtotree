@@ -56,7 +56,7 @@ def gtotree_header():
     header = f"""
 
                                   {color_text(f"GToTree v{get_version()}", "green")}
-                          github.com/AstrobioMike/GToTree
+                             astrobiomike.org/gtotree
     """
     return header
 

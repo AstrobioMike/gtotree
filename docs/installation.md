@@ -12,10 +12,10 @@ To get conda up and running (which is very quick), you can follow the instructio
 The following line will create a gtotree conda environment and install GToTree, you want to run these in the base conda environment:
 
 ```bash
-conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
+conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree=2
 
 # IF you are on mac, and aren't sure if you installed an x86_64 miniconda, then do this
-CONDA_SUBDIR=osx-64 conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
+CONDA_SUBDIR=osx-64 conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree=2
 ```
 
 **DONE!**
@@ -81,10 +81,10 @@ If wanting to update to the latest GToTree version, it is best to remove the pre
 
 ```bash
 # re-install in a new environment same as above (this will remove and overwrite the prior one)
-conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
+conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree=2
 
 # or to be sure to grab the right stuff if on a mac, you can add this variable up front
-CONDA_SUBDIR=osx-64 conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
+CONDA_SUBDIR=osx-64 conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree=2
 ```
 
 Then the new environment can be activated with `conda activate gtotree`.

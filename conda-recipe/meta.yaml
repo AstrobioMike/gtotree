@@ -56,5 +56,5 @@ about:
     Installation should be performed as:
 
     ```
-    conda create -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
+    conda create -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree=2
     ```
