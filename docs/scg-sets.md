@@ -89,7 +89,7 @@ ships with GToTree for building your own (run `gtt gen-scg-hmms -h`). In outline
    out, so no two Pfams from the same source protein could both be included.
 
 2. For each target taxon, the genomes classified to it in GTDB r232 were gathered and
-   dereplicated (to one per genus for most sets; see the "Dereplicated to" column above),
+   dereplicated (to one per genus for most sets; see the "Dereplicated at" column above),
    which keeps a handful of heavily sequenced genera from dominating the counts.
 
 3. The filtered Pfams were searched against all coding sequences of those genomes using

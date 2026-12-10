@@ -22,7 +22,7 @@ GToTree also comes packaged with [46 single-copy gene-sets](scg-sets.md) suitabl
 conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
 ```
 
-**And making a phylogenomic tree can be as easy as naming the group you want:**
+**And making a phylogenomic tree can be as easy as naming the group you want included:**
 
 ```bash
 gtotree -w Nitrospirota --add-gtdb-tax

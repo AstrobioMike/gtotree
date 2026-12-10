@@ -7,11 +7,11 @@ This page serves as the general user guide for GToTree, which may be helpful if 
 ## User-Guide Contents
 
 * [**Required inputs**](user-guide.md#required-inputs)
-  * [**Input genomes**](user-guide.md#input-genomes)
-  * [**Specifying which single-copy gene-set to use**](user-guide.md#specifying-which-single-copy-gene-set-to-use)
+    * [**Input genomes**](user-guide.md#input-genomes)
+    * [**Specifying which single-copy gene-set to use**](user-guide.md#specifying-which-single-copy-gene-set-to-use)
 * [**Outputs**](user-guide.md#outputs)
-  * [**Primary output files**](user-guide.md#primary-output-files)
-  * [**Report output files**](user-guide.md#report-output-files)
+    * [**Primary output files**](user-guide.md#primary-output-files)
+    * [**Report output files**](user-guide.md#report-output-files)
 * [**Optional arguments and parameters**](user-guide.md#optional-arguments-and-parameters)
 * [**Resuming an interrupted run**](user-guide.md#resuming-an-interrupted-run)
 * [**Options set for programs run**](user-guide.md#options-set-for-programs-run)
@@ -20,8 +20,6 @@ This page serves as the general user guide for GToTree, which may be helpful if 
 ---
 
 > **NOTE:** Running `gtotree -h` will provide the condensed help menu, and `gtotree -s` the detailed one with every parameter.
-
-> **NOTE for v1 users:** several things changed in v2 — helper programs are now subcommands of `gtt`, some output files were renamed, and a few parameters were dropped. See the [CHANGELOG](https://github.com/AstrobioMike/GToTree/blob/master/CHANGELOG.md) for the full list.
 
 ---
 
@@ -43,7 +41,7 @@ gtotree -w Nitrospirota -o nitrospirota-tree
 * **`-w` may be given more than once** to pool several taxa (e.g. `-w Bacteria -w Archaea`). Each is resolved and dereplicated on its own, then merged.
 * **`--source`** controls which taxonomy the genomes are drawn from, `gtdb` (default) or `ncbi`.
 * **`--target-rank`** disambiguates a name that exists at more than one rank.
-* **`--derep-rank`** dereplicates down to one genome per unique value of a rank. The default, `auto`, uses two ranks finer than the target; `off` keeps every genome under the taxon.
+* **`--derep-rank`** dereplicates down to one genome per unique value of a rank. The default, `auto`, uses two ranks finer than the target; `off` keeps dereplication off.
 
 This can be combined freely with the other input types, so you can add your own new genomes as fasta files alongside references pulled by taxonomy.
 
@@ -89,21 +87,21 @@ Each GToTree run creates an output directory to hold all of the output files. Th
 
 ##### Tree
 * **&lt;output-dir-name&gt;.tre**
-  * The final tree file in newick format, midpoint-rooted. Named after the output directory, so `-o alteromonas-tree` produces `alteromonas-tree/alteromonas-tree.tre`.
-  * The pre-midpoint-rooted tree is kept in `run-files/`.
-  * FastTree reports "local support values" that appear as labels on internal nodes to estimate the reliability of each split in the tree. You can find more information about this at their user page [here](http://www.microbesonline.org/fasttree/#Support).
-  * IQ-TREE reports ultrafast bootstrap (UFBoot) support values. Their [help pages](http://www.iqtree.org/doc/Frequently-Asked-Questions) state that values of 95% indicate a 95% probability that clade is true.
-  * If run with the `-N` option, no tree will be produced, and only the alignment will be generated.
+    * The final tree file in newick format, midpoint-rooted. Named after the output directory, so `-o alteromonas-tree` produces `alteromonas-tree/alteromonas-tree.tre`.
+    * The pre-midpoint-rooted tree is kept in `run-files/`.
+    * FastTree reports "local support values" that appear as labels on internal nodes to estimate the reliability of each split in the tree. You can find more information about this at their user page [here](http://www.microbesonline.org/fasttree/#Support).
+    * IQ-TREE reports ultrafast bootstrap (UFBoot) support values. Their [help pages](http://www.iqtree.org/doc/Frequently-Asked-Questions) state that values of 95% indicate a 95% probability that clade is true.
+    * If run with the `-N` option, no tree will be produced, and only the alignment will be generated.
 
 ##### Alignment files
 * **aligned-SCGs.faa** (or `aligned-SCGs.fasta` in nucleotide mode)
-  * Alignment file in fasta format.
+    * Alignment file in fasta format.
 * **aligned-SCGs-mod-names.faa**
-  * Produced if labels were modified – i.e. if a mapping file was given (`-m`) or taxonomy was added (`-t` or `-D`).
+    * Produced if labels were modified, i.e., if a mapping file was given (`-m`) or taxonomy was added (`-t` or `-D`).
 
 ##### Genomes summary info
 * **genomes-summary-info.tsv**
-  * A tab-delimited table of summary information for each genome:
+    * A tab-delimited table of summary information for each genome:
 
 |Column|Contents|
 |:---|---|
@@ -123,11 +121,11 @@ Each GToTree run creates an output directory to hold all of the output files. Th
 
 ##### Citations
 * **citations.txt**
-  * Citation information for every program actually used in that specific run, with versions. See [below](user-guide.md#citation-information).
+    * Citation information for every program actually used in that specific run, with versions. 
 
 ##### Log
 * **gtotree-runlog.txt**
-  * A record of what was printed to the screen during the run.
+    * A record of what was printed to the screen during the run.
 
 #### Report output files
 These live in the output sub-directory `run-files/`.
@@ -196,9 +194,9 @@ By setting the **`-t`** flag, GToTree will look up NCBI lineage information for 
 #### Specify to add [GTDB](https://gtdb.ecogenomic.org/) lineage info to genome labels
 * **[-D ] default: false**
 
-By setting the **`-D`** flag, GToTree will add GTDB taxonomy information to the labels that appear in the final alignment and in the tree. Which specific taxonomic ranks get added can be specified with the **`-L`** argument. If a given accession isn't present in GTDB, the NCBI lineage info will be used (and "_NCBI" will be appended to it).
+By setting the **`-D`** flag, GToTree will add GTDB taxonomy information to the labels that appear in the final alignment and in the tree. Which specific taxonomic ranks get added can be specified with the **`-L`** argument.
 
-> `-D` and `-t` can't both be given; pick one.
+> `-D` and `-t` can't both be given.
 
 ---
 
@@ -326,13 +324,11 @@ gtotree -w Nitrospirota -o nitrospirota-tree -R
 
 GToTree fingerprints the inputs and settings of each run. On a resume, if anything that would change the result has been altered (a different SCG-set, a modified input file, a different cutoff), the run stops and tells you which parameter changed rather than silently mixing results from two different analyses. Settings that only affect how the run executes, like `-j`, can be changed freely.
 
-`-R` and `-F` can't be used together, since one reuses the previous run and the other deletes it.
-
 ---
 
 ## Options set for programs run
 > **NOTE**  
-> In order to give conda more freedom in managing its environments, specific versions have been removed from the conda installation. If you installed with conda, and want to know the specific versions, you can check in the environment with `conda list`.
+> In order to give conda more freedom in managing its environments, some programs don't have specific versions pinned. If you installed with conda, and want to know the specific versions for everything your installation has, you can check in the environment with `conda list`.
 
 ### prodigal (via pyrodigal)
 Genes are called in-process with [pyrodigal](https://github.com/althonos/pyrodigal), which implements [Prodigal](https://github.com/hyattpd/Prodigal)'s algorithm, rather than by running the `prodigal` program. It is run with default settings (single-genome mode) other than only including complete genes (Prodigal's `-c` flag), and it trains on the whole input genome.
@@ -356,32 +352,3 @@ HMM searches are performed in-process with [pyhmmer](https://pyhmmer.readthedocs
 [IQ-TREE](http://www.iqtree.org/) is run with `-nt` matching `-j`, `-m MFP` for model selection, and `-B 1000` for ultrafast bootstraps. Bootstrapping is skipped with fewer than 4 genomes, as IQ-TREE requires at least that many.
 
 ---
-
-## Citation information
-
-GToTree relies on many great programs. Along with all other outputs, it will generate a `citations.txt` file with citation information specific for every run that accounts for all programs it relies upon. Please be sure to cite the developers appropriately :)
-
-Here is an example output `citations.txt` file from a run, and how I'd cite it in the methods:
-
-```
-GToTree v2.0.0
-Lee MD. GToTree: a user-friendly workflow for phylogenomics. Bioinformatics. 2019; (March):1-3. doi:10.1093/bioinformatics/btz188
-
-Prodigal v2.6.3
-Hyatt, D. et al. Gene and translation initiation site prediction in metagenomic sequences. Bioinformatics. 2010; 28, 2223–2230. doi.org/10.1186/1471-2105-11-119
-
-HMMER (via pyhmmer v0.11.0)
-Eddy SR. Accelerated profile HMM searches. PLoS Comput. Biol. 2011; (7)10. doi:10.1371/journal.pcbi.1002195
-
-Muscle v5.1
-Edgar RC. MUSCLE v5 enables improved estimates of phylogenetic tree confidence by ensemble bootstrapping. bioRxiv. 2021. doi.org/10.1101/2021.06.20.449169
-
-TrimAl v1.4.rev15
-Gutierrez SC. et al. TrimAl: a Tool for automatic alignment trimming. Bioinformatics. 2009; 25, 1972–1973. doi:10.1093/bioinformatics/btp348
-
-FastTree 2 v2.1.11
-Price MN et al. FastTree 2 - approximately maximum-likelihood trees for large alignments. PLoS One. 2010; 5. doi:10.1371/journal.pone.0009490
-```
-
-**Example methods text based on above citation output (be sure to modify as appropriate for your run)**
-> *The archaeal phylogenomic tree was produced with GToTree v2.0.0 (Lee 2019), using the prepackaged single-copy gene-set for archaea (51 target genes). Briefly, prodigal v2.6.3 (Hyatt et al. 2010) was used to predict genes on input genomes provided as fasta files. Target genes were identified with HMMER3 (Eddy 2011) via pyhmmer v0.11.0, individually aligned with muscle v5.1 (Edgar 2021), trimmed with trimal v1.4.rev15 (Capella-Gutiérrez et al. 2009), and concatenated prior to phylogenetic estimation with FastTree2 v2.1.11 (Price et al. 2010).*

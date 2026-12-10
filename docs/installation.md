@@ -80,9 +80,7 @@ The test cleans up after itself. Add `-k`/`--keep` if you want to poke around at
 If wanting to update to the latest GToTree version, it is best to remove the previous conda environment and install fresh. This can be done as follows:
 
 ```bash
-# from outside the gtotree conda environment (assuming that's what it was named like the install above)
-
-# then re-installing in a new environment same as above (this will remove and overwrite the prior one)
+# re-install in a new environment same as above (this will remove and overwrite the prior one)
 conda create -y -n gtotree -c astrobiomike -c conda-forge -c bioconda gtotree
 
 # or to be sure to grab the right stuff if on a mac, you can add this variable up front

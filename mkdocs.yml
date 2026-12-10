@@ -1,7 +1,6 @@
 # Docs site config (Zensical, classic variant: the Material for MkDocs look). Built by
-# docs/build-site.sh from a staging copy of the repo's Markdown (docs/*.md plus README.md as the
-# home page); published to https://astrobiomike.org/gtotree/ by .github/workflows/docs.yml.
-# The palette is in docs/stylesheets/extra.css (colors taken from the overview figure).
+# docs/build-site.sh from a staging copy of docs/*.md; published to https://astrobiomike.org/gtotree/ 
+# by .github/workflows/docs.yml. The palette is in docs/stylesheets/extra.css
 site_name: GToTree
 site_description: A user-friendly workflow for phylogenomics
 site_url: https://astrobiomike.org/gtotree/
