@@ -2,13 +2,19 @@
 The `-w` TARGET vocabulary shared by every surface that takes a taxon
 
 `-w` accepts a taxon name (see tax_ranks.TAXON_ALIASES for the spellings that get
-redirected), an NCBI taxid (the NCBI helper only), or the keyword 'all'. This module
-owns 'all': what it expands to, and what it can't reach.
+redirected), an NCBI taxid (the NCBI helper only), the keyword 'all', or a group name
+(GROUP_TARGETS, e.g. 'Fungi'). This module owns 'all' and the groups: what they expand
+to, and what they can't reach.
 
 'all' expands to each domain present in the current asset (gtdb/ncbi)
 
 it does not take things beyond the primary domains, though those can be grabbed
 explicitly by themselves (e.g., `-w Uroviricota` works fine)
+
+A group is a taxon at a rank the assets don't carry. NCBI places Fungi at kingdom, and
+the tables go straight from domain to phylum, so `-w Fungi` expands to the fungal phyla
+present in the asset. Only 3 of NCBI's 27,474 fungal assemblies had no phylum assigned
+(Nov 2026 table), so the phyla reach essentially all of them
 """
 
 from gtotree.utils.taxonomy.tax_ranks import RANKS
@@ -18,11 +24,59 @@ from gtotree.utils.taxonomy.tax_counts import (count_genomes, count_distinct_tax
 ALL_KEYWORD = "all"
 
 DOMAIN_RANK = RANKS[0]
+PHYLUM_RANK = RANKS[1]
+
+
+class TaxonGroup:
+    """A named group of phyla, all in one domain (see the module docstring)"""
+
+    def __init__(self, name, domain, phyla):
+        self.name = name
+        self.domain = domain
+        self.phyla = tuple(phyla)
+
+
+#: keyed by lowercased name. The fungal phyla are those under Fungi (taxid 4751) in
+#: NCBI's taxonomy (taxdump of Dec 16, 2026); a phylum NCBI adds later is missed until
+#: it's listed here
+GROUP_TARGETS = {
+    "fungi": TaxonGroup("Fungi", "Eukaryota", (
+        "Aphelidiomycota", "Ascomycota", "Basidiobolomycota", "Basidiomycota",
+        "Blastocladiomycota", "Calcarisporiellomycota", "Chytridiomycota",
+        "Entomophthoromycota", "Glomeromycota", "Kickxellomycota", "Microsporidia",
+        "Monoblepharomycota", "Mortierellomycota", "Mucoromycota", "Nematovomycota",
+        "Neocallimastigomycota", "Olpidiomycota", "Rozellomycota", "Sanchytriomycota",
+        "Zoopagomycota")),
+}
 
 
 def is_all_target(value):
     """True for the 'all' keyword, in any casing/spacing."""
     return str(value or "").strip().lower() == ALL_KEYWORD
+
+
+def group_target(value):
+    """The TaxonGroup `value` names (any casing/spacing), or None."""
+    return GROUP_TARGETS.get(str(value or "").strip().lower())
+
+
+def is_expanded_target(value):
+    """True for anything `-w` expands into several targets ('all' or a group)."""
+    return is_all_target(value) or group_target(value) is not None
+
+
+def group_phyla_in_asset(path, source, group, rep_filter=None, accession_prefixes=None,
+                         assembly_levels=None):
+    """
+    The group's phyla that have genomes in the asset under the same pool filters the
+    pull will use, in the group's order. A phylum with nothing in the pool is left
+    out rather than handed on, where it would stop the run as an empty selection
+    """
+    present = set(distinct_taxa(path, source, PHYLUM_RANK, scope_rank=DOMAIN_RANK,
+                                scope_taxon=group.domain, rep_filter=rep_filter,
+                                accession_prefixes=accession_prefixes,
+                                assembly_levels=assembly_levels))
+    return [p for p in group.phyla if p in present]
 
 
 def domains_in_asset(path, source, rep_filter=None, accession_prefixes=None,

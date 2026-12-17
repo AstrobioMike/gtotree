@@ -42,6 +42,7 @@ gtotree -w Nitrospirota -o nitrospirota-tree
 * **`--source`** controls which taxonomy the genomes are drawn from, `gtdb` (default) or `ncbi`.
 * **`--target-rank`** disambiguates a name that exists at more than one rank.
 * **`--derep-rank`** dereplicates down to one genome per unique value of a rank. The default, `auto`, uses two ranks finer than the target; `off` keeps dereplication off.
+* **`-w Fungi`** (with `--source ncbi`) pulls fungi. NCBI places Fungi at kingdom, a rank the taxonomy tables don't carry, so it's expanded to the fungal phyla, each dereplicated on its own; a phylum whose genomes have no class assigned (e.g. Microsporidia) contributes its single best genome.
 
 This can be combined freely with the other input types, so you can add your own new genomes as fasta files alongside references pulled by taxonomy.
 
@@ -70,7 +71,7 @@ You can specify which NCBI-archived genomes you'd like to incorporate by providi
 GenBank files are passed to the **`-g`** argument: the files themselves, a pattern, and/or a single-column file holding the file names (or [paths](https://astrobiomike.github.io/unix/basics#absolute-vs-relative-path)) of each GenBank file you'd like incorporated.
 
 #### Fasta files
-Nucleotide fasta files are provided the same ways as the GenBank files, but passed to the **`-f`** argument. Genes will be called with [Prodigal](https://github.com/hyattpd/Prodigal) (via [pyrodigal](https://github.com/althonos/pyrodigal)).
+Nucleotide fasta files are provided the same ways as the GenBank files, but passed to the **`-f`** argument. Genes will be called with [Prodigal](https://github.com/hyattpd/Prodigal) (via [pyrodigal](https://github.com/althonos/pyrodigal)), or, when the SCG-set being used ships reference proteins (i.e., the eukaryotic sets), found with [miniprot](#miniprot).
 
 #### Amino-acid files
 Amino-acid files are provided the same ways, but passed to the **`-A`** argument. Each file should hold the proteins for one genome.
@@ -78,7 +79,7 @@ Amino-acid files are provided the same ways, but passed to the **`-A`** argument
 ### Specifying which single-copy gene-set to use
 GToTree needs to know which SCG-set to use – passed with the **`-H`** flag. There are 46 packaged with the program (discussed in more detail [here](scg-sets.md)). You can view which are available by running **`gtt hmms`**, and you don't need to specify a full path, just the name as printed there (e.g. `-H Bacteria`). You can also pass a path to your own HMM file.
 
-> **`-H` is optional when `-w` is used.** If you provide a target taxon and don't specify `-H`, GToTree selects an appropriate packaged set automatically: the lowest-rank set covering all the taxa you asked for. Taxa under one phylum get that phylum's set, taxa spanning both domains get `Bacteria-and-Archaea`, and anything reaching outside Bacteria and Archaea falls back to `Universal-Hug-et-al`. The set chosen and the reason for it are printed in the run's opening banner. Passing `-H` always overrides this.
+> **`-H` is optional when `-w` is used.** If you provide a target taxon and don't specify `-H`, GToTree selects an appropriate packaged set automatically: the lowest-rank set covering all the taxa you asked for. Taxa under one phylum get that phylum's set, taxa spanning both domains get `Bacteria-and-Archaea`, genomes that are all fungi get `Fungi`, and anything else reaching outside Bacteria and Archaea falls back to `Universal-Hug-et-al`. The set chosen and the reason for it are printed in the run's opening banner. Passing `-H` always overrides this.
 
 ## Outputs
 Each GToTree run creates an output directory to hold all of the output files. This defaults to "gtotree-output", but can be specified with the **`-o`** argument.
@@ -245,6 +246,8 @@ Provide the **`-B`** flag with no arguments if you'd like to run GToTree in "bes
 
 Single-column files of Pfam accessions (e.g. `PF00789`) or KO IDs (e.g. `K01601`) to search the input genomes for alongside the SCGs. Results are written to `pfam-search-results/` and `ko-search-results/` in the output directory, including hit-count tables and files for visualization in [iToL](https://itol.embl.de/).
 
+These searches aren't available with an SCG-set that ships reference proteins (like `Fungi`) when any genomes need their genes found, since [miniprot](#miniprot) only finds the set's own SCGs.
+
 > These same searches are available as a standalone subcommand, `gtt search-annotations`, if you want them without building a tree (pass `-p`, `-K`, or both).
 
 ---
@@ -332,6 +335,11 @@ GToTree fingerprints the inputs and settings of each run. On a resume, if anythi
 
 ### prodigal (via pyrodigal)
 Genes are called in-process with [pyrodigal](https://github.com/althonos/pyrodigal), which implements [Prodigal](https://github.com/hyattpd/Prodigal)'s algorithm, rather than by running the `prodigal` program. It is run with default settings (single-genome mode) other than only including complete genes (Prodigal's `-c` flag), and it trains on the whole input genome.
+
+### miniprot
+An SCG-set built from eukaryotes ships reference proteins beside its HMM file (`<name>.hmm` and `<name>-ref-proteins.faa`). With such a set, genes that need to be identified are found by aligning those proteins to the genome with the [miniprot](https://github.com/lh3/miniprot) as a gene finder, rather than called with Prodigal, which isn't built for eukaryotic genes. Where alignments overlap on the same strand, only the best-scoring one is kept, as one gene. miniprot only finds genes it has reference proteins for, so it finds the set's SCGs rather than every gene in the genome. The reference proteins are listed with the SCG-set at the start of a run. In nucleotide mode (`-z`), a gene's nucleotides are its CDS pieces as miniprot places them.
+
+GToTree looks for the reference proteins beside the HMM file, so a set built with `gtt gen-scg-hmms --write-ref-proteins` needs the two files kept together.
 
 ### HMM searching
 HMM searches are performed in-process with [pyhmmer](https://pyhmmer.readthedocs.io/), rather than by shelling out to `hmmsearch`. The searches use the gathering thresholds (`--cut_ga`-equivalent) stored in the HMM profiles being used for cutoff values, as before. GToTree will exit up front if a provided HMM file has profiles lacking gathering thresholds.

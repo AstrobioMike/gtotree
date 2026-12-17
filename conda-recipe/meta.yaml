@@ -25,6 +25,8 @@ requirements:
     - hmmer
     - iqtree >=2.2.2
     - kofamscan =1.3.0
+    - miniprot >=0.18
+    - mmseqs2
     - muscle =5.1
     - numpy
     - pandas
@@ -48,7 +50,7 @@ about:
   home: https://astrobiomike.org/gtotree/
   license: GPL3
   summary: "GToTree: a user-friendly workflow for phylogenomics"
-  dev_url: https://github.com/AstrobioMike/GToTree
+  dev_url: https://github.com/AstrobioMike/gtotree
   doc_url: https://astrobiomike.org/gtotree/
   description: |
     GToTree is a user-friendly workflow for phylogenomics intended to give more researchers the capability to create phylogenomic trees. The open-access Bioinformatics Journal publication is available here (https://doi.org/10.1093/bioinformatics/btz188), and documentation and examples can be found here (https://astrobiomike.org/gtotree/).

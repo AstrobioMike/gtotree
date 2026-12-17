@@ -17,6 +17,7 @@ DOMAIN_ORDER = ("Bacteria", "Archaea")
 EMPTY = {"", "na", "none", "nan", "-"}
 
 SECTION_GAP = 5
+MAX_COLUMNS = 2
 LEFT_MARGIN = 8
 
 
@@ -263,6 +264,14 @@ def layout_lines(cross_domain, domains):
         return lines
 
     strips = [build_section(*domain, label_width, count_width) for domain in domains]
+
+    # two columns at most, so the listing keeps its width: a domain past the second
+    # (e.g. Eukaryota) stacks under whichever column is shorter, after a blank line
+    columns = strips[:MAX_COLUMNS]
+    for strip in strips[MAX_COLUMNS:]:
+        shortest = min(columns, key=len)
+        shortest.extend([" " * cell_width] + strip)
+    strips = columns
 
     lines.append("")
     for row_index in range(max(len(strip) for strip in strips)):

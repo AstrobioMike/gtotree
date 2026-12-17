@@ -21,6 +21,11 @@ and guarantee the two drift apart. So the plan names TARGETS, and the build reso
 them. The per-genome record you'd want afterwards is already a `gen-scg-hmms` output
 (`target-genomes.tsv`).
 
+Eukaryotic sets (GTDB holds none) are named in [[ncbi_sets]] blocks and built from
+NCBI's taxonomy, with their reference proteins (`--write-ref-proteins`). Their counts
+come from GToTree's own selector rather than the counting here, so planning them reads
+the NCBI table too.
+
 The counts here are therefore predictions of what the build will select, computed with
 the same rules. They're checked against the real selector in the test suite.
 
@@ -206,6 +211,12 @@ class PlannedSet:
         self.flags = []
         self.taxa = [name]            # what -w values the build uses; 1+ for domain sets
         self.percent_single_copy = None   # None -> build script omits -p, inherits default
+        # NCBI-taxonomy sets ([[ncbi_sets]]) set these; everything else is GTDB
+        self.source = "gtdb"
+        self.ncbi_section = None
+        self.domain = None
+        self.write_ref_proteins = False
+        self.breakdown = []           # (phylum, genomes) for a group target
 
 
 def plan_domain_sets(config, parquet_path, quality, default_psc):
@@ -268,6 +279,81 @@ def plan_domain_sets(config, parquet_path, quality, default_psc):
         planned_set.taxa = list(taxa)
         planned_set.derep_rank = derep_rank
         planned_set.n_input = n_input
+        planned_set.percent_single_copy = entry.get("percent_single_copy")
+        planned.append(planned_set)
+
+    return planned
+
+
+def ncbi_data_date():
+    """The NCBI table's date-retrieved stamp (e.g. 'Dec 09, 2026'), or 'unknown'"""
+    try:
+        from gtotree.utils.ncbi.get_ncbi_assembly_data import (ncbi_data_table_path,
+                                                               read_date_retrieved)
+        return read_date_retrieved(os.path.dirname(ncbi_data_table_path()))
+    except Exception:
+        return "unknown"
+
+
+def plan_ncbi_sets(config, expand=None, resolve=None):
+    """
+    Plan the sets built from NCBI's taxonomy, from the [[ncbi_sets]] config blocks:
+    the eukaryotic sets (GTDB holds no eukaryotes), named one by one rather than
+    selected by [criteria].
+
+    Each `target` is a `-w` value: a group such as Fungi (expanded to its phyla, see
+    gtotree.utils.taxonomy.tax_targets.GROUP_TARGETS) or a single NCBI taxon. The count
+    comes from the same selector the build runs, `expand_wanted_ref_tax` then
+    `resolve_wanted_ref_tax_accessions` per taxon, so there is no second copy of the
+    selection rules to drift. A eukaryotic set is built with `--write-ref-proteins`,
+    since its genes are found with miniprot rather than called with prodigal.
+
+    `expand` and `resolve` default to those two functions (tests pass fakes).
+    Returns a list of PlannedSet.
+    """
+    entries = config.get("ncbi_sets", [])
+    if not entries:
+        return []
+
+    from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_accessions,
+                                                       expand_wanted_ref_tax)
+    expand = expand or expand_wanted_ref_tax
+    resolve = resolve or resolve_wanted_ref_tax_accessions
+
+    planned = []
+    for entry in entries:
+        target = entry.get("target", entry["name"])
+        section = entry.get("ncbi_section", "refseq")
+        derep_rank = entry.get("derep_rank", "genus")
+
+        taxa, _notes, optional = expand("ncbi", [target], ncbi_section=section)
+        accessions, domains, ranks, breakdown, flags = set(), set(), set(), [], []
+        for taxon in taxa:
+            found, selection = resolve("ncbi", taxon, derep_rank=derep_rank,
+                                       ncbi_section=section,
+                                       within_group=taxon.lower() in optional)
+            accessions.update(found)
+            breakdown.append((taxon, len(found)))
+            ranks.add(selection.resolved_rank)
+            domains.update(row["domain"] for row in (selection.rows or [])
+                           if row.get("domain") not in EMPTY)
+            flags.extend(f"{taxon}: {w}" for w in selection.warnings)
+
+        is_group = taxa != [target]
+        if len(domains) > 1:
+            flags.append(f"spans several domains ({', '.join(sorted(domains))})")
+
+        planned_set = PlannedSet("group" if is_group else ranks.pop(),
+                                 entry["name"], None, "ncbi-set")
+        planned_set.taxa = [target]
+        planned_set.source = "ncbi"
+        planned_set.ncbi_section = section
+        planned_set.domain = domains.pop() if len(domains) == 1 else "NA"
+        planned_set.write_ref_proteins = planned_set.domain == "Eukaryota"
+        planned_set.derep_rank = derep_rank
+        planned_set.n_input = len(accessions)
+        planned_set.breakdown = breakdown if is_group else []
+        planned_set.flags = flags
         planned_set.percent_single_copy = entry.get("percent_single_copy")
         planned.append(planned_set)
 
@@ -414,27 +500,37 @@ def diff_against_published(plan, published):
 # outputs
 ################################################################################
 
-def write_plan_table(path, plan):
+def write_plan_table(path, plan, data_versions):
+    """
+    `data_versions` maps a set's source ('gtdb' / 'ncbi') to the release or date of the
+    table it was counted from, recorded per row so the publish step can carry it into
+    the info table
+    """
     with open(path, "w", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
         w.writerow(["set_name", "rank", "taxon", "domain", "parent", "selected_by",
                     "derep_rank", "n_input_genomes", "total_genomes",
                     "species_clusters", "hq_reps", "n_genera_hq", "n_species_hq",
-                    "flags"])
+                    "source", "data_version", "flags"])
         for p in plan:
-            if p.stats is None:
+            tail = [p.source, data_versions.get(p.source, "unknown"), "; ".join(p.flags)]
+            if p.source == "ncbi":
+                w.writerow([p.name, p.rank, "+".join(p.taxa), p.domain, "NA", p.reason,
+                            p.derep_rank, p.n_input, "NA", "NA", "NA", "NA", "NA"]
+                           + tail)
+            elif p.stats is None:
                 # domain-spanning set: no single-taxon stats row behind it. A
                 # single-domain set still names its domain, so the published table can
                 # file it under that domain; a set spanning several has no one domain.
                 domain = p.taxa[0] if len(p.taxa) == 1 else "NA"
                 w.writerow([p.name, p.rank, "+".join(p.taxa), domain, "NA", p.reason,
-                            p.derep_rank, p.n_input, "NA", "NA", "NA", "NA", "NA",
-                            "; ".join(p.flags)])
+                            p.derep_rank, p.n_input, "NA", "NA", "NA", "NA", "NA"]
+                           + tail)
             else:
                 w.writerow([p.name, p.rank, p.name, p.stats.domain, p.stats.parent,
                             p.reason, p.derep_rank, p.n_input, p.stats.genomes,
                             p.stats.reps, p.stats.hq_reps, p.stats.n("genus"),
-                            p.stats.n("species"), "; ".join(p.flags)])
+                            p.stats.n("species")] + tail)
 
 
 def write_counts_table(path, stats):
@@ -495,9 +591,18 @@ def write_build_script(path, plan, quality, out_root, num_jobs=20, num_threads=1
         target_rank = f" --target-rank {p.rank}" if len(p.taxa) == 1 and p.stats else ""
         psc = (f" -p {p.percent_single_copy}"
                if getattr(p, "percent_single_copy", None) is not None else "")
+        if p.source == "ncbi":
+            # no quality floor: NCBI has no CheckM values for eukaryotes, and the
+            # section (RefSeq by default) stands in for it. A eukaryotic set also
+            # writes the reference proteins its genes are found with
+            source = f" --source ncbi --ncbi-section {p.ncbi_section}"
+            refs = " --write-ref-proteins" if p.write_ref_proteins else ""
+            set_floor = ""
+        else:
+            source, refs, set_floor = "", "", floor_str
         lines.append(
-            f'gtt gen-scg-hmms {w_flags}{target_rank} '
-            f'--derep-rank {p.derep_rank}{floor_str}{psc} '
+            f'gtt gen-scg-hmms {w_flags}{target_rank}{source} '
+            f'--derep-rank {p.derep_rank}{set_floor}{psc}{refs} '
             f'-j {num_jobs} -t {num_threads} '
             f'-o "$OUT_ROOT/{p.name}"')
         lines.append("")
@@ -519,7 +624,10 @@ def write_report(path, plan, stats, new, gone, missing, meta):
     add(f"parquet:       {meta['parquet']}")
     add(f"config:        {meta['config']}")
     add(f"quality floor: completeness >= {meta['min_completeness']}, "
-        f"contamination <= {meta['max_contamination']}")
+        f"contamination <= {meta['max_contamination']} (GTDB sets)")
+    ncbi_sets = [p for p in plan if p.source == "ncbi"]
+    if ncbi_sets:
+        add(f"NCBI table:    retrieved {meta['ncbi_date']} (NCBI sets; no quality floor)")
     add("")
     add(f"{len(plan)} sets planned, {sum(p.n_input for p in plan):,} genome selections "
         f"in total.")
@@ -531,6 +639,17 @@ def write_report(path, plan, stats, new, gone, missing, meta):
     for p in plan:
         add(f"{p.name[:25]:<26}{p.rank:<8}{p.derep_rank:<9}{p.n_input:>9,}  {p.reason}")
     add("")
+
+    if ncbi_sets:
+        add("NCBI SETS")
+        add("-" * 76)
+        for p in ncbi_sets:
+            refs = (", with reference proteins (genes found with miniprot)"
+                    if p.write_ref_proteins else "")
+            add(f"  {p.name}: -w {p.taxa[0]}, {p.ncbi_section}, domain {p.domain}{refs}")
+            for taxon, n in p.breakdown:
+                add(f"      {taxon[:30]:<32}{n:>6,}")
+        add("")
 
     flagged = [p for p in plan if p.flags]
     if flagged:
@@ -642,6 +761,14 @@ def main():
     domain_sets = plan_domain_sets(config, parquet, quality, default_psc)
     plan = domain_sets + plan
 
+    # NCBI-taxonomy (eukaryotic) sets come last, counted by the build's own selector
+    ncbi_sets = plan_ncbi_sets(config)
+    ncbi_date = ncbi_data_date() if ncbi_sets else "NA"
+    if ncbi_sets:
+        print(f"NCBI table: retrieved {ncbi_date}; "
+              f"{len(ncbi_sets)} NCBI set(s) counted")
+    plan = plan + ncbi_sets
+
     repo_root = args.repo_root or os.path.dirname(os.path.dirname(here))
     published_path = os.path.join(
         repo_root, config.get("published", {}).get(
@@ -655,7 +782,7 @@ def main():
     build_sh = os.path.join(args.output_dir, "build-scg-sets.sh")
     report_txt = os.path.join(args.output_dir, "plan-report.txt")
 
-    write_plan_table(plan_tsv, plan)
+    write_plan_table(plan_tsv, plan, {"gtdb": version, "ncbi": ncbi_date})
     write_counts_table(counts_tsv, stats)
     write_build_script(build_sh, plan, quality, "scg-set-builds", num_jobs=num_jobs, num_threads=num_threads)
     write_report(report_txt, plan, stats, new, gone, missing, {
@@ -665,6 +792,7 @@ def main():
         "config": os.path.abspath(args.config),
         "min_completeness": min_completeness,
         "max_contamination": max_contamination,
+        "ncbi_date": ncbi_date,
     })
 
     print(f"\n{len(plan)} sets planned "

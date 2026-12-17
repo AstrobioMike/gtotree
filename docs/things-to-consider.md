@@ -98,6 +98,8 @@ By default, if a given genome has more than one hit to a specific HMM profile (t
 ---
 
 ## Are eukaryotic genomes appropriate for use with GToTree?
-If only using highly conserved ribosomal proteins (like those in the `Universal-Hug-et-al` SCG-set), and/or if all genes are already identified (e.g., the input source is an NCBI accession with gene calls or a GenBank file with gene calls), then GToTree is suitable for working with Eukaryotes in addition to Bacteria and Archaea. If no gene-calls are available, then GToTree is likely not as suitable for eukaryotic genomes as the only gene-caller implemented in it is prodigal (which is designed for bacteria/archaea).
+For fungi, yes: the `Fungi` SCG-set was built from fungal genomes, and it ships reference proteins, so genes are found with the gene finder [miniprot](https://github.com/lh3/miniprot) for genomes that need them found (Prodigal is built for bacteria and archaea, and handles eukaryotic genes poorly). `-w Fungi --source ncbi` gathers fungal reference genomes, and auto-selects the `Fungi` set.
 
-Note also that the 45 pre-built SCG-sets other than `Universal-Hug-et-al` are built from GTDB, which covers only Bacteria and Archaea. If you gather genomes by taxonomy (`-w`) and the target reaches into eukaryotes, auto-selection will fall back to the universal set for that reason.
+For other eukaryotes, if only using highly conserved ribosomal proteins (like those in the `Universal-Hug-et-al` SCG-set), and/or if all genes are already identified (e.g., the input source is an NCBI accession with gene calls or a GenBank file with gene calls), then GToTree is suitable for working with them too. If no gene-calls are available, they would go through Prodigal, which may handle eukaryotic genes poorly; GToTree notes when this happens to eukaryotic genomes gathered with `-w`.
+
+Note also that the GTDB-based pre-built SCG-sets cover only Bacteria and Archaea. If you gather genomes by taxonomy (`-w`) and the target reaches into eukaryotes other than fungi, auto-selection will fall back to the universal set for that reason.

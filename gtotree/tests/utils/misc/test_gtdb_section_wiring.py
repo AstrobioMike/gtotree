@@ -68,7 +68,7 @@ def captured_kwargs(monkeypatch):
     import gtotree.utils.taxonomy.wanted_ref_tax as wrt
     monkeypatch.setattr(wrt, "resolve_wanted_ref_tax_accessions", _fake_resolve)
     monkeypatch.setattr(wrt, "expand_wanted_ref_tax",
-                        lambda source, taxa: (list(taxa), []))
+                        lambda source, taxa, **kw: (list(taxa), [], set()))
     # the source header reads the on-disk GTDB asset; not what's under test here
     monkeypatch.setattr("gtotree.utils.misc.general.wanted_ref_tax_source_line",
                         lambda *a, **kw: None)

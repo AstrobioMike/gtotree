@@ -33,12 +33,14 @@ TOOL_BANNERS = {
     "veryfasttree": "VeryFastTree Version 4.0.3 (Built with cmake)",
     "iqtree": "IQ-TREE multicore version 2.2.0 COVID-edition for Linux 64-bit",
     "kofamscan": "exec_annotation 1.3.0",
+    "miniprot": "0.18-r281\n",
 }
 
 
 class _RunData:
-    def __init__(self, output_dir, **used):
+    def __init__(self, output_dir, ref_proteins_path="", **used):
         self.output_dir = str(output_dir)
+        self.ref_proteins_path = ref_proteins_path
         self.tools_used = ToolsUsed(**used)
 
 
@@ -123,6 +125,7 @@ class TestVersionGetters:
         "veryfasttree": ("get_veryfasttree_version", "4.0.3"),
         "iqtree": ("get_iqtree_version", "2.2.0"),
         "kofamscan": ("get_kofamscan_version", "1.3.0"),
+        "miniprot": ("get_miniprot_version", "v0.18-r281"),
     }
 
     @pytest.mark.parametrize("tool", sorted(GETTERS))
@@ -187,9 +190,23 @@ class TestGenerateCitationsInfo:
         assert seen == ["GToTree"]
         assert "GToTree v2.0.0" in (tmp_path / "citations.txt").read_text()
 
-    def _generate(self, tmp_path, **used):
-        generate_citations_info(_RunData(tmp_path, **used))
+    def _generate(self, tmp_path, ref_proteins_path="", **used):
+        generate_citations_info(_RunData(tmp_path, ref_proteins_path, **used))
         return (tmp_path / "citations.txt").read_text()
+
+    def test_genes_found_with_reference_proteins_cite_miniprot_not_prodigal(self, tmp_path):
+        """
+        A set that ships reference proteins has its genes found with miniprot (the
+        run-level `prodigal_used` means only that the run found genes)
+        """
+        text = self._generate(tmp_path, ref_proteins_path="Fungi-ref-proteins.faa",
+                              prodigal_used=True)
+        assert CitationsInfo.miniprot in text
+        assert CitationsInfo.prodigal not in text
+
+    def test_reference_proteins_alone_cite_nothing_when_no_genes_were_found(self, tmp_path):
+        text = self._generate(tmp_path, ref_proteins_path="Fungi-ref-proteins.faa")
+        assert CitationsInfo.miniprot not in text
 
     def test_the_always_on_tools_are_always_cited(self, tmp_path):
         text = self._generate(tmp_path)

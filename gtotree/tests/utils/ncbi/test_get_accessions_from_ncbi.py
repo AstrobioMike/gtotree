@@ -524,3 +524,56 @@ def test_taxon_counts_derep_preview_uses_the_eukaryote_default(tmp_path, monkeyp
     accs = _read_accs("ncbi-fungophyla-phylum-refseq-accs.txt")
     assert len(accs) == 2
     assert "Dereplicated at 'class', that would be 2 genome(s)." in out
+
+
+################################################################################
+# -w Fungi: expanded to the fungal phyla, each dereplicated on its own
+################################################################################
+
+_FUNGAL_RECORDS = [
+    _rec("GCF_000000101.1", ("Eukaryota", "Ascomycota", "Sordariomycetes", "Hypo", "Nect",
+                             "Fusarium", "Fusarium sp1")),
+    _rec("GCF_000000102.1", ("Eukaryota", "Ascomycota", "Eurotiomycetes", "Euro", "Asp",
+                             "Aspergillus", "Aspergillus sp1")),
+    _rec("GCF_000000103.1", ("Eukaryota", "Basidiomycota", "Agaricomycetes", "Agar", "Agaricaceae",
+                             "Agaricus", "Agaricus sp1")),
+    # NCBI gives Microsporidia no class
+    _rec("GCF_000000104.1", ("Eukaryota", "Microsporidia", "NA", "NA", "Encephalitozoonidae",
+                             "Encephalitozoon", "Encephalitozoon sp1")),
+    _rec("GCF_000000105.1", ("Eukaryota", "Chordata", "Mammalia", "Primates", "Hominidae",
+                             "Homo", "Homo sapiens")),
+]
+
+
+@pytest.fixture
+def in_ncbi_fungi(tmp_path, monkeypatch):
+    monkeypatch.setenv("NCBI_ASSEMBLY_DATA_DIR", str(tmp_path))
+    _write_mock_ncbi(tmp_path / PARQUET_FILENAME, _RECORDS + _FUNGAL_RECORDS)
+    (tmp_path / DATE_FILENAME).write_text("2026,01,05\n")
+    monkeypatch.chdir(tmp_path)
+    with patch(f"{MODPATH}.get_ncbi_assembly_data", return_value=None):
+        yield tmp_path
+
+
+class TestFungiGroup:
+
+    def _accs(self, path):
+        files = glob.glob(str(path / "*-accs.txt"))
+        assert len(files) == 1
+        return open(files[0]).read().split()
+
+    def test_the_fungal_phyla_are_pulled_and_nothing_else(self, in_ncbi_fungi):
+        assert _run(_args(wanted_ref_tax="Fungi", derep_rank="off")) is None
+        assert sorted(self._accs(in_ncbi_fungi)) == [
+            "GCF_000000101.1", "GCF_000000102.1", "GCF_000000103.1", "GCF_000000104.1"]
+
+    def test_a_phylum_without_classes_keeps_its_best_genome(self, in_ncbi_fungi, capsys):
+        assert _run(_args(wanted_ref_tax="fungi", derep_rank="class")) is None
+        assert "GCF_000000104.1" in self._accs(in_ncbi_fungi)
+        assert "No 'Microsporidia' genome had a class assigned" in capsys.readouterr().out
+
+    def test_rank_counts_are_refused(self, in_ncbi_fungi):
+        assert _run(_args(wanted_ref_tax="Fungi", get_rank_counts=True)) == 1
+
+    def test_target_rank_is_refused(self, in_ncbi_fungi):
+        assert _run(_args(wanted_ref_tax="Fungi", target_rank="phylum")) == 1

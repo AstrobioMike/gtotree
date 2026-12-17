@@ -112,6 +112,13 @@ def resolve_hmm_source(args, run_data):
 
     check_gathering_cutoffs(run_data.hmm_path, args.hmm)
 
+    from gtotree.utils.hmms.ref_proteins import find_ref_proteins, RefProteinsMismatch
+    try:
+        run_data.ref_proteins_path = find_ref_proteins(run_data.hmm_path) or ""
+    except RefProteinsMismatch as e:
+        report_message(str(e), "red")
+        report_early_exit(None, copy_log=False)
+
     return run_data
 
 
@@ -189,6 +196,37 @@ def packaged_sets_by_taxon():
         index[(rank, taxon.lower())] = name
 
     return index
+
+
+def packaged_set_for_selections_group(selections):
+    """
+    (set name, TaxonGroup) when every genome the selections hold is in one `-w` group
+    (e.g. all fungi) and a packaged set targets that group; None otherwise, including
+    when no such set is packaged yet. A run mixing the group with anything else (other
+    eukaryotes, prokaryotes) gets None, and falls back as before
+    """
+    from gtotree.utils.taxonomy.tax_targets import GROUP_TARGETS
+
+    rows = [row for sel in selections for row in (getattr(sel, "rows", None) or [])]
+    if not rows:
+        return None
+
+    for key, group in GROUP_TARGETS.items():
+        phyla = set(group.phyla)
+        if not all(str(row.get("domain") or "") == group.domain
+                   and str(row.get("phylum") or "") in phyla for row in rows):
+            continue
+        try:
+            df = read_in_hmm_summary_table()
+        except Exception:
+            return None
+        match = df.loc[df["target_taxa"].astype(str).str.strip().str.lower() == key, "file"]
+        if len(match) == 0:
+            return None
+        name = str(match.values[0]).strip()
+        return (name[:-4] if name.lower().endswith(".hmm") else name), group
+
+    return None
 
 
 def pick_set_for_lineage(lineage, resolved_rank, index=None):
@@ -333,6 +371,14 @@ def autopick_scg_set(source, selections):
     via_genomes = str(source).strip().lower() != "gtdb"
     subject = f"the genomes selected for {label}" if via_genomes else label
     plural = via_genomes or len(selections) > 1
+
+    group_set = packaged_set_for_selections_group(selections)
+    if group_set is not None:
+        name, group = group_set
+        return AutoPickedSCGSet(
+            name, matched_taxon=group.name,
+            reason=(f"{subject} {'are' if plural else 'is'} all "
+                    f"{group.name.lower() if plural else 'in ' + group.name}"))
 
     outside = set()
     for selection in selections:
@@ -562,10 +608,47 @@ def check_gathering_cutoffs(hmm_path, hmm_arg):
 def get_hmm_path(hmm_file, hmm_arg):
     hmm_data_dir = check_hmm_location_var_is_set()
     dest_path = os.path.join(hmm_data_dir, hmm_file)
-    if os.path.isfile(dest_path):
-        return dest_path
-    download_prepackaged_hmm(dest_path, hmm_arg)
+    if not os.path.isfile(dest_path):
+        download_prepackaged_hmm(dest_path, hmm_arg)
+    get_packaged_ref_proteins(dest_path, hmm_arg)
     return dest_path
+
+
+def packaged_ref_proteins_url(hmm_file):
+    """
+    The download link of a packaged set's reference proteins, or None for a set that
+    has none (every prokaryotic set). Read from the summary table's optional
+    `ref_proteins_link` column
+    """
+    df = read_in_hmm_summary_table()
+    if "ref_proteins_link" not in df.columns:
+        return None
+    match = df.loc[df["file"].astype(str).str.lower() == hmm_file.lower(),
+                   "ref_proteins_link"]
+    if len(match) == 0:
+        return None
+    link = str(match.values[0]).strip()
+    return link if link and link.lower() not in ("na", "nan") else None
+
+
+def get_packaged_ref_proteins(hmm_path, hmm_arg):
+    """
+    Put a packaged set's reference proteins beside its HMM file, if it has any and
+    they aren't there yet
+    """
+    from gtotree.utils.hmms.ref_proteins import ref_proteins_path_for
+    dest_path = ref_proteins_path_for(hmm_path)
+    if os.path.isfile(dest_path):
+        return
+    url = packaged_ref_proteins_url(os.path.basename(hmm_path))
+    if url is None:
+        return
+    print(color_text(f"    Downloading the \"{hmm_arg}\" set's reference proteins (only needs to be done once)...\n", "yellow"))
+    try:
+        download_with_tqdm(url, f"        {hmm_arg} reference proteins", dest_path)
+    except Exception as e:
+        report_message(f"Downloading the reference proteins failed with the following error:\n{e}", "red")
+        report_early_exit(None, copy_log=False)
 
 
 def check_hmm_location_var_is_set():

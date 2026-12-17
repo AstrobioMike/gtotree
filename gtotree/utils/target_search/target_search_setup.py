@@ -127,7 +127,7 @@ def _check_dangling_ref_tax_args(args):
     fetched.
     """
     # deferred: tax_targets pulls in pyarrow, which `gtt search-annotations -h` doesn't need
-    from gtotree.utils.taxonomy.tax_targets import is_all_target
+    from gtotree.utils.taxonomy.tax_targets import is_all_target, group_target
     if args.wanted_ref_tax:
         if args.target_rank is not None and any(is_all_target(t)
                                                 for t in args.wanted_ref_tax):
@@ -136,6 +136,14 @@ def _check_dangling_ref_tax_args(args):
                 "expanded to the source's domains, so there is no name left for "
                 "`--target-rank` to disambiguate. Drop `--target-rank`, or name the "
                 "taxon you want instead of 'all'.")
+        groups = [group_target(t) for t in args.wanted_ref_tax if group_target(t)]
+        if args.target_rank is not None and groups:
+            name = groups[0].name
+            raise TargetSearchError(
+                f"You provided `-w {name}` along with `--target-rank`, but '{name}' is "
+                "expanded to its phyla, so there is no name left for `--target-rank` "
+                f"to disambiguate. Drop `--target-rank`, or name the taxon you want "
+                f"instead of '{name}'.")
         return
 
     dangling = []

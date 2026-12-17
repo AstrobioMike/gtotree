@@ -40,12 +40,11 @@ from gtotree.utils.pfam.get_pfam_data import get_pfam_data
 from gtotree.utils.taxonomy.tax_ranks import RANKS
 from gtotree.utils.taxonomy.exclusion_list import load_exclusion_cores
 from gtotree.utils.taxonomy.tax_select import AmbiguousTaxon, TaxonNotFound, CrossDomainTaxon
-from gtotree.utils.taxonomy.tax_targets import is_all_target
+from gtotree.utils.taxonomy.tax_targets import is_all_target, group_target
 from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_accessions,
                                                    reps_only_for,
                                                    resolved_gtdb_section,
                                                    expand_wanted_ref_tax,
-                                                   describe_all_expansion,
                                                    WantedRefTaxError)
 from gtotree.utils.misc.general import (ToolsUsed, GenomeData,
                                    read_single_column_file,
@@ -79,6 +78,7 @@ def preflight_checks(args):
     selections = select_wanted_ref_tax(args, previous_run_data)
     args = resolve_hmm(args, selections, previous_run_data)
     args, run_data = setup_run_data(args, previous_run_data)
+    check_ref_protein_gene_finding(args, run_data)
     run_data = merge_wanted_ref_tax(run_data, selections,
                                     exclusion_list=getattr(args, "exclusion_list", None))
     check_for_genome_id_collisions(run_data)
@@ -337,6 +337,24 @@ def check_gene_calling_dep(args):
                      purpose="calling genes, which any input other than amino-acid files can need")
 
 
+def check_ref_protein_gene_finding(args, run_data):
+    """
+    A set that ships reference proteins has its genes found with miniprot (see
+    hmms/ref_proteins.py), so miniprot is needed whenever genes may need finding
+    """
+    if not run_data.ref_proteins_path or not run_may_call_genes(args):
+        return
+    if args.target_pfams_file or args.target_kos_file:
+        flags = " and ".join(f for f, given in (("`-p`", args.target_pfams_file),
+                                                ("`-K`", args.target_kos_file)) if given)
+        report_message(f"Searching for additional target genes ({flags}) isn't available with "
+                       "an SCG set that ships reference proteins (like the eukaryotic sets). "
+                       "Genomes that need their genes found get them from miniprot, which only "
+                       "finds the set's own SCGs, so other genes would be missed in them.")
+        report_very_early_exit(suggest_help=True)
+    program_check("miniprot", needed_for="finding genes with the SCG set's reference proteins")
+
+
 def module_check(module, purpose):
     """
     Exit with a clear message if a required python package can't be imported here.
@@ -462,6 +480,14 @@ def check_wanted_ref_tax_args(args):
                        "name the taxon you want instead of 'all'.")
         report_very_early_exit(suggest_help=True)
 
+    groups = [group_target(t) for t in wanted_ref_tax_list(args) if group_target(t)]
+    if args.target_rank is not None and groups:
+        report_message(f"You passed `-w {groups[0].name}` along with `--target-rank`, but "
+                       f"'{groups[0].name}' is expanded to its phyla, so there is no name "
+                       "left for `--target-rank` to disambiguate. Drop `--target-rank`, "
+                       f"or name the taxon you want instead of '{groups[0].name}'.")
+        report_very_early_exit(suggest_help=True)
+
     if args.target_rank is not None and args.target_rank.strip().lower() not in ranks:
         report_message(f'You specified "{args.target_rank}" to `--target-rank`, but that '
                        "is not an accepted taxonomic rank.")
@@ -515,14 +541,14 @@ def select_wanted_ref_tax(args, previous_run_data=None):
     exclude_cores = load_exclusion_cores(getattr(args, "exclusion_list", None))
 
     try:
-        wanted, domains = expand_wanted_ref_tax(args.source,
-                                                wanted_ref_tax_list(args))
+        wanted, notes, optional = expand_wanted_ref_tax(
+            args.source, wanted_ref_tax_list(args),
+            ncbi_section=getattr(args, "ncbi_section", "refseq"))
     except WantedRefTaxError as err:
         report_message(str(err))
         report_very_early_exit(suggest_help=True)
 
-    note = describe_all_expansion(args.source, domains)
-    if note:
+    for note in notes:
         report_message(note, color=None, ii="    ", si="    ", newline=False)
         print("")
 
@@ -542,7 +568,8 @@ def select_wanted_ref_tax(args, previous_run_data=None):
                     reps_flag=("--gtdb-section reps" if _is_gtdb(args) else None),
                     reps_widen_hint=("--gtdb-section all" if _is_gtdb(args) else None),
                     exclude_cores=exclude_cores,
-                    building_tree=True)
+                    building_tree=True,
+                    within_group=taxon.lower() in optional)
         except AmbiguousTaxon:
             report_message(f"Since the `-w` taxon '{taxon}' occurs at more than "
                            "one rank, you'll need to specify which rank is wanted with "
@@ -608,6 +635,11 @@ def merge_wanted_ref_tax(run_data, selections, exclusion_list=None):
                                                  num_excluded=num_excluded)
 
     run_data.wanted_ref_tax_num_excluded = total_excluded
+
+    run_data.eukaryotic_genome_ids = sorted(
+        {row.get("assembly_accession") for selection in selections
+         for row in (getattr(selection, "rows", None) or [])
+         if str(row.get("domain") or "") == "Eukaryota" and row.get("assembly_accession")})
 
     return run_data
 

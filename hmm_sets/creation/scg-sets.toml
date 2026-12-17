@@ -181,3 +181,26 @@ derep_rank = "family"
 name = "Bacteria-and-Archaea"
 taxa = ["Bacteria", "Archaea"]
 derep_rank = "family"
+
+
+################################################################################
+# NCBI-taxonomy (eukaryotic) sets
+################################################################################
+# GTDB holds no eukaryotes, so these are built from NCBI's taxonomy
+# (`--source ncbi`) and named here one by one rather than selected by [criteria].
+#
+# target is a `-w` value: a group (e.g. Fungi, which expands to its NCBI phyla; groups
+# are defined in gtotree/utils/taxonomy/tax_targets.py GROUP_TARGETS) or any single
+# NCBI taxon. A set whose genomes are eukaryotic is built with `--write-ref-proteins`
+# (MMseqs2 needed), and its reference proteins publish beside its .hmm: GToTree finds
+# its genes with miniprot from them.
+#
+# No quality floor: NCBI has no CheckM values for eukaryotes, and RefSeq stands in.
+#
+# Before adding a set, check its kept SCGs for mitochondrial or plastid genes.
+
+[[ncbi_sets]]
+name = "Fungi"
+target = "Fungi"
+ncbi_section = "refseq"
+derep_rank = "genus"

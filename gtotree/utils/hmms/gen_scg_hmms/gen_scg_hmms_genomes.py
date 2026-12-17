@@ -29,6 +29,8 @@ MISSED_PRODIGAL_FAILED = "prodigal failed"
 MISSED_NO_PROTEINS = "no protein sequences found"
 MISSED_UNREADABLE = "file could not be read"
 MISSED_NO_CDS = "no usable CDS translations found"
+# a set built with reference proteins (eukaryotic) takes no genes called with prodigal
+MISSED_NO_PROTEIN_FILE = "no protein file available at NCBI"
 MISSED_FILE_NOT_FOUND = "file not found"
 
 
@@ -311,7 +313,7 @@ def fetch_amino_acids(accession, entry, work_dir, nucleotide_fallback=True):
     except Exception as e:
         _remove_quietly(aa_path)
         if not nucleotide_fallback:
-            raise TargetGenomeError(MISSED_DOWNLOAD_FAILED) from e
+            raise TargetGenomeError(MISSED_NO_PROTEIN_FILE) from e
 
     # no protein file -> get nucleotides and call genes
     nt_path = os.path.join(work_dir, f"{accession}_genomic.fna")

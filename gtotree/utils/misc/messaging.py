@@ -525,6 +525,9 @@ def display_initial_run_info(args, run_data):
 
     report_message("  Single-copy gene HMM source to be used:")
     print(f"      - {args.hmm} ({len(run_data.get_all_SCG_targets())} targets)", flush=True)
+    if run_data.ref_proteins_path:
+        print(f"        with reference proteins: {os.path.basename(run_data.ref_proteins_path)}",
+              flush=True)
     auto_selected = getattr(args, "hmm_auto_selected", None)
     if auto_selected is not None:
         if auto_selected:
@@ -901,6 +904,26 @@ def report_AA_update(run_data):
         message += (f"    {color_text(f"Overall, {num_prepared} of the input {num_input} amino-acid files were successfully searched.", "yellow")}")
 
     report_update(message)
+
+
+def eukaryotes_called_with_pyrodigal(run_data):
+    """
+    The `-w` eukaryotic genomes whose genes were called with pyrodigal: they had no
+    proteins at NCBI, and the SCG set ships no reference proteins to find them with
+    """
+    if run_data.ref_proteins_path:
+        return []
+    eukaryotes = set(run_data.eukaryotic_genome_ids)
+    return [gd.id for gd in run_data.ncbi_accs if gd.id in eukaryotes and gd.prodigal_used]
+
+
+def report_eukaryotes_called_with_pyrodigal(run_data):
+    """One note for all of them, rather than a line per genome"""
+    ids = eukaryotes_called_with_pyrodigal(run_data)
+    if ids:
+        report_message(f"{len(ids)} eukaryotic genome(s) had no proteins available at NCBI, "
+                       "so their genes were called with prodigal, which may handle "
+                       "eukaryotic genes poorly.", "yellow")
 
 
 def report_genome_processing_update(run_data, searched=False):

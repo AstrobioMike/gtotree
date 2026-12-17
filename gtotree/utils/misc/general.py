@@ -516,6 +516,12 @@ class RunData:
     individual_gene_alignments_dir_rel: str = ""
     run_data_path: str = ""
     hmm_path: str = ""
+    # the reference proteins shipped beside the SCG set, if any (genes are then found
+    # with miniprot rather than called with pyrodigal; see hmms/ref_proteins.py)
+    ref_proteins_path: str = ""
+    # the `-w` genomes NCBI places in Eukaryota, for the note on any whose genes had to
+    # be called with pyrodigal (no reference proteins in the set)
+    eukaryotic_genome_ids: List[str] = field(default_factory=list)
     mapping_file_path: str = ""
     mapping_dict: dict = field(default_factory=dict)
     suffix_dict: dict = field(default_factory=dict)
@@ -966,7 +972,6 @@ def resolve_input_genomes(args, run_data, error_cls):
     # the GTDB/NCBI asset modules, and this module is imported by almost everything
     from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_accessions,
                                                        expand_wanted_ref_tax,
-                                                       describe_all_expansion,
                                                        reps_only_for)
     from gtotree.utils.taxonomy.exclusion_list import load_exclusion_cores
     from gtotree.utils.misc.messaging import (input_genome_source_lines,
@@ -976,8 +981,9 @@ def resolve_input_genomes(args, run_data, error_cls):
     selections = []
     total_excluded = 0
     exclude_cores = load_exclusion_cores(getattr(args, "exclusion_list", None))
-    wanted, all_domains = expand_wanted_ref_tax(args.source,
-                                                wanted_ref_tax_list(args))
+    wanted, expansion_notes, optional = expand_wanted_ref_tax(
+        args.source, wanted_ref_tax_list(args),
+        ncbi_section=getattr(args, "ncbi_section", "refseq"))
 
     gtdb_section = getattr(args, "gtdb_section", None)
     is_gtdb = str(args.source).strip().lower() == "gtdb"
@@ -988,8 +994,7 @@ def resolve_input_genomes(args, run_data, error_cls):
             # trailing blank: the spinner that follows prints straight onto its own line
             print(f"{source_line}\n")
 
-        expansion_note = describe_all_expansion(args.source, all_domains)
-        if expansion_note:
+        for expansion_note in expansion_notes:
             report_message(expansion_note, color=None, ii="      ", si="      ")
             print("")
 
@@ -1008,7 +1013,8 @@ def resolve_input_genomes(args, run_data, error_cls):
                     reps_only_requested=(is_gtdb and gtdb_section == "reps"),
                     reps_flag=("--gtdb-section reps" if is_gtdb else None),
                     reps_widen_hint=("--gtdb-section all" if is_gtdb else None),
-                    exclude_cores=exclude_cores)
+                    exclude_cores=exclude_cores,
+                    within_group=taxon.lower() in optional)
 
             num_excluded = getattr(selection, "num_excluded", 0)
             total_excluded += num_excluded

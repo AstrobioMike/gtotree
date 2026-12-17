@@ -64,6 +64,7 @@ from gtotree.utils.hmms.gen_scg_hmms.gen_scg_hmms_genomes import (TargetGenomeEr
                                                                   MAX_DOWNLOAD_THREADS)
 from gtotree.utils.hmms.gen_scg_hmms.gen_scg_hmms_local import process_local_genome
 from gtotree.utils.hmms.gen_scg_hmms import gen_scg_hmms_outputs as outputs
+from gtotree.utils.hmms.gen_scg_hmms.gen_scg_hmms_refs import MMSEQS, write_ref_proteins
 
 
 DEFAULT_OUTPUT_DIR = "gtt-gen-scg-hmms-output"
@@ -105,6 +106,7 @@ RESUME = ResumeProfile(
         "min_completeness": "--min-completeness",
         "max_contamination": "--max-contamination",
         "exclusion_list_sha256": "the exclusion list (--exclusion-list)",
+        "write_ref_proteins": "--write-ref-proteins (which genomes can be used)",
         "pfam_version": "the Pfam version",
     },
     # the Pfam version isn't resolved until the Pfam stage runs, so a run interrupted
@@ -156,6 +158,8 @@ def build_fingerprint(run_data, args, pfam_version=None):
         # and editing it in place must, since it changes which genomes get selected
         "exclusion_list_sha256": hash_file_contents(
             getattr(args, "exclusion_list", None)),
+        # with it, genomes without proteins are left out rather than gene-called
+        "write_ref_proteins": bool(getattr(args, "write_ref_proteins", False)),
         "pfam_version": pfam_version,
     }
 
@@ -372,6 +376,17 @@ def build_parser(parent_subparsers=None):
     )
 
     optional.add_argument(
+        "--write-ref-proteins",
+        action="store_true",
+        help=("Also write reference proteins for each SCG beside the new HMM file "
+              "(<name>-ref-proteins.faa). GToTree uses them to find the genes, with "
+              "miniprot, in genomes that need their genes found; meant for sets built from "
+              "eukaryotes, whose genes prodigal can't call, so genomes without proteins are "
+              "left out rather than having genes called. The two files need to be kept "
+              "together. Needs MMseqs2"),
+    )
+
+    optional.add_argument(
         "-j", "--num-jobs",
         metavar="<INT>",
         default=10,
@@ -540,6 +555,24 @@ def check_args(args):
     if getattr(args, "from_run", None):
         _check_from_run_args(args)
 
+    if getattr(args, "write_ref_proteins", False):
+        if getattr(args, "from_run", None):
+            raise GenSCGHMMsError(
+                "`--write-ref-proteins` needs the target genomes' proteins, which a "
+                "`--from-run` doesn't have (only the previous run's tables), so the two "
+                "can't be combined. A full run is needed to write them.")
+        if args.fasta_files:
+            raise GenSCGHMMsError(
+                "`--write-ref-proteins` is for sets built from eukaryotes, whose genes "
+                "prodigal can't call, so its target genomes need their proteins: NCBI "
+                "accessions with annotations, GenBank files with CDS translations, or "
+                "amino-acid files (`-A`). Nucleotide fasta files (`-f`) can't be used here.")
+        if shutil.which(MMSEQS) is None:
+            raise GenSCGHMMsError(
+                "`--write-ref-proteins` clusters the reference proteins with MMseqs2, "
+                "but `mmseqs` isn't in your PATH. It can be installed with conda, e.g., "
+                "`conda install -c conda-forge -c bioconda mmseqs2`.")
+
     input_flags = (args.ncbi_accessions, args.wanted_ref_tax, args.genbank_files,
                    args.fasta_files, args.amino_acid_files,
                    getattr(args, "from_run", None))
@@ -638,6 +671,12 @@ def phase_resolve_genomes(args, run_data):
     return resolve_input_genomes(args, run_data, GenSCGHMMsError)
 
 
+def selections_all_eukaryotic(selections):
+    """Whether `-w` selected genomes, and every one of them is eukaryotic"""
+    rows = [row for sel in (selections or []) for row in (getattr(sel, "rows", None) or [])]
+    return bool(rows) and all(str(row.get("domain") or "") == "Eukaryota" for row in rows)
+
+
 def phase_get_amino_acids(run_data, work_dir, args, to_fetch, download_info):
     """
     Get amino acids for every target genome, downloading the NCBI accessions phase 1
@@ -692,8 +731,11 @@ def phase_get_amino_acids(run_data, work_dir, args, to_fetch, download_info):
             _print_pool_label("Processing", "NCBI-derived", download_workers,
                               lead_newline=False)
 
+            # a set built with reference proteins is for eukaryotes, whose genes
+            # prodigal can't call: genomes without proteins are left out instead
             fetch_amino_acids_pooled(
                 [gd.id for gd in to_fetch], download_info, work_dir, args=args,
+                nucleotide_fallback=not getattr(args, "write_ref_proteins", False),
                 on_result=on_result,
                 bar_format=GTT_PROGRESS_BAR_FORMAT_INDENTED,
                 lead_newline=False)
@@ -709,7 +751,9 @@ def phase_get_amino_acids(run_data, work_dir, args, to_fetch, download_info):
                 fasta (that happens in local_apply, on the main thread).
                 """
                 try:
-                    aa_path, used_prodigal = process_local_genome(gd, rd["work_dir"])
+                    aa_path, used_prodigal = process_local_genome(
+                        gd, rd["work_dir"],
+                        nucleotide_fallback=not getattr(args, "write_ref_proteins", False))
                     return {"aa_path": aa_path, "prodigal": used_prodigal, "error": None}
                 except BaseException as e:  # noqa: BLE001 - reported per-genome
                     return {"aa_path": None, "prodigal": False, "error": str(e)}
@@ -1053,7 +1097,7 @@ def phase_select_and_write(out_dir, source_hmm_path, hits_by_genome, genome_ids,
 
 
 def report_finish(out_dir, final_hmm_path, num_targets, num_genomes,
-                  removed_report_path=None):
+                  removed_report_path=None, ref_proteins_path=None):
     border = color_text("  " + "-" * 78, "green")
     title = color_text("  " + "SCG-HMM set complete!".center(78), "green")
     print()
@@ -1064,6 +1108,14 @@ def report_finish(out_dir, final_hmm_path, num_targets, num_genomes,
     print(f"\n      New SCG-HMM set holding {color_text(f'{num_targets:,}', 'green')} target gene(s), "
           f"built from {color_text(f'{num_genomes:,}', 'green')} genome(s),")
     print(f"      written to:\n        {color_text(final_hmm_path, 'green')}\n")
+
+    if ref_proteins_path:
+        print("      Its reference proteins written to:")
+        print(f"        {color_text(ref_proteins_path, 'green')}\n")
+        report_message("GToTree looks for the reference proteins beside the HMM file, so "
+                       "keep the two files together in the same directory. If the HMM file "
+                       "is used without them, genes are called with prodigal instead.",
+                       "yellow", ii="      ", si="      ")
 
     print("      Supporting tables written to:")
     print(f"        {color_text(out_dir + '/', 'green')}\n")
@@ -1122,7 +1174,14 @@ def gen_scg_hmms(args):  # pragma: no cover
     previous = read_run_data(run_data.run_data_path) if resuming else None
 
     section(f"Phase {n()}: Resolving target genomes...")
-    run_data, _selections = phase_resolve_genomes(args, run_data)
+    run_data, selections = phase_resolve_genomes(args, run_data)
+
+    if not args.write_ref_proteins and selections_all_eukaryotic(selections):
+        report_message(
+            "All the genomes selected with `-w` are eukaryotic. If the new set is meant "
+            "for eukaryotes, `--write-ref-proteins` also writes the reference proteins "
+            "GToTree needs to find their genes (prodigal can't call eukaryotic genes).",
+            "orange", ii="      ", si="      ")
 
     adopt_genome_progress(run_data, previous)
     if previous is not None:
@@ -1229,6 +1288,14 @@ def gen_scg_hmms(args):  # pragma: no cover
         out_dir, filtered_hmm_path, hits_by_genome, kept_ids, filtered_accs,
         genomes_sharing, pfam_info, args)
 
+    ref_proteins = None
+    if args.write_ref_proteins:
+        with spinner("Writing reference proteins...", "Wrote reference proteins"):
+            ref_proteins = write_ref_proteins(final_hmm_path, combined_path, work_dir,
+                                              args.num_threads)
+        print(f"        {ref_proteins[1]:,} reference protein(s), one per cluster of each "
+              "SCG's proteins")
+
     if not args.keep_working_dir:
         shutil.rmtree(work_dir, ignore_errors=True)
 
@@ -1238,7 +1305,8 @@ def gen_scg_hmms(args):  # pragma: no cover
 
     removed_report = (removed_genomes_path(run_data)
                       if any(gd.removed for gd in run_data.all_input_genomes) else None)
-    report_finish(out_dir, final_hmm_path, num_targets, len(kept_ids), removed_report)
+    report_finish(out_dir, final_hmm_path, num_targets, len(kept_ids), removed_report,
+                  ref_proteins_path=ref_proteins[0] if ref_proteins else None)
 
 
 def gen_scg_hmms_from_run(args):  # pragma: no cover

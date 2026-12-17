@@ -194,6 +194,37 @@ def test_a_domain_with_no_domain_level_set_still_gets_a_heading():
     assert any("Bacteria" in line for line in G.layout_lines([], domains))
 
 
+def _with_eukaryota(n_bacterial_phyla=36, n_archaeal_phyla=7):
+    rows = [entry("Bacteria", 74, "domain", "Bacteria"),
+            entry("Archaea", 76, "domain", "Archaea"),
+            entry("Fungi", 250, "group", "Eukaryota")]
+    rows += [entry(f"Bacterialphylum{i:02d}") for i in range(n_bacterial_phyla)]
+    rows += [entry(f"Archaealphylum{i:02d}", domain="Archaea")
+             for i in range(n_archaeal_phyla)]
+    _, domains = G.group_sets(G.parse_sets(make_df(rows)))
+    return G.layout_lines([], domains)
+
+
+def test_a_third_domain_stacks_under_the_shorter_column():
+    lines = _with_eukaryota()
+    heading = next(i for i, line in enumerate(lines) if "Eukaryota" in line)
+    last_archaeal = max(i for i, line in enumerate(lines) if "Archaealphylum" in line)
+    assert heading == last_archaeal + 2           # one blank row between
+    assert lines[last_archaeal + 1].strip().startswith("Bacterialphylum")
+    archaea_col = next(line for line in lines if "Archaealphylum" in line).index(
+        "Archaealphylum") - 2
+    assert lines[heading].index("Eukaryota") == archaea_col
+    fungi = next(line for line in lines if "Fungi" in line)
+    assert fungi.index("Fungi") == archaea_col + 2
+
+
+def test_a_third_domain_keeps_the_listing_two_columns_wide():
+    two = G.layout_lines([], domains_for(36))
+    three = _with_eukaryota()
+    assert all(line.count("(") <= 2 for line in three)   # never a third column
+    assert len(three) == len(two)   # still as tall as Bacteria
+
+
 def test_layout_is_empty_when_there_is_nothing_to_lay_out():
     assert G.layout_lines([], []) == []
 

@@ -17,7 +17,8 @@ from gtotree.utils.taxonomy.tax_derep import select_ref_genomes, select_all_doma
 from gtotree.utils.taxonomy.tax_counts import (representatives_filter, count_genomes,
                                                rank_counts, read_pool,
                                                render_rank_count_table)
-from gtotree.utils.taxonomy.tax_targets import (is_all_target,
+from gtotree.utils.taxonomy.tax_targets import (is_all_target, group_target,
+                                                group_phyla_in_asset,
                                                 unassigned_domain_summary)
 from gtotree.utils.taxonomy.empty_selection import empty_pull_message
 from gtotree.utils.taxonomy.get_accs_shared import (ASSEMBLY_LEVELS,
@@ -148,7 +149,8 @@ def get_accessions_from_ncbi(args):
         sys.exit(1)
 
     target = str(args.wanted_ref_tax) if args.wanted_ref_tax else ""
-    named_taxon = bool(target) and not is_all_target(target) and not target.isdigit()
+    named_taxon = (bool(target) and not is_all_target(target) and not target.isdigit()
+                   and group_target(target) is None)
 
     if args.get_rank_counts:
         if named_taxon:
@@ -236,6 +238,20 @@ def preflight_checks(args):
         report_message("A target taxon needs to be provided to `-w` (a name, a taxid, or 'all').", "yellow",
                        ii="    ", si="    ", width=100, trailing_newline=True)
         sys.exit(1)
+
+    group = group_target(args.wanted_ref_tax)
+    if group is not None:
+        if args.get_rank_counts:
+            report_message(f"`--get-rank-counts` isn't available for `-w {group.name}`, "
+                           "which is expanded to its phyla; it can be run on each phylum.",
+                           "yellow", ii="    ", si="    ", width=100, trailing_newline=True)
+            sys.exit(1)
+        if args.target_rank is not None:
+            report_message(f"`-w {group.name}` is expanded to its phyla, so there is no name "
+                           "left for `--target-rank` to disambiguate. Drop `--target-rank`, "
+                           f"or name the taxon you want instead of '{group.name}'.",
+                           "yellow", ii="    ", si="    ", width=100, trailing_newline=True)
+            sys.exit(1)
 
     check_derep_rank_is_applicable(args)
 
@@ -452,6 +468,10 @@ def _select_rows(table_path, args, assembly_levels=None):
             accession_prefixes=prefixes, assembly_levels=assembly_levels))
         return _NcbiSelection(tab.to_pylist(), "all genomes", None, "all")
 
+    group = group_target(target)
+    if group is not None:
+        return _select_group(table_path, group, args, reps_only, prefixes, assembly_levels)
+
     if target.isdigit():
         rows = _select_by_taxid(table_path, target, reps_only=reps_only,
                                 assembly_levels=assembly_levels)
@@ -502,6 +522,55 @@ def _select_rows(table_path, args, assembly_levels=None):
                           selection.resolved_rank, selection.canonical,
                           selection.effective_derep_rank,
                           ref_selection=selection)
+
+
+def _select_group(table_path, group, args, reps_only, prefixes, assembly_levels):
+    """
+    A group target (e.g. `-w Fungi`, see tax_targets.GROUP_TARGETS): each of its phyla
+    with genomes in the pool is selected and dereplicated on its own, as the drivers do.
+    A phylum that dereplication leaves empty (e.g. no genome with a class assigned)
+    keeps its single best genome instead
+    """
+    exclude_cores = load_exclusion_cores(getattr(args, "exclusion_list", None))
+    phyla = group_phyla_in_asset(table_path, "ncbi", group,
+                                 rep_filter=_rep_filter(reps_only),
+                                 accession_prefixes=prefixes,
+                                 assembly_levels=assembly_levels)
+    if not phyla:
+        return _NcbiSelection([], f"{group.name} (none of its phyla have genomes with "
+                                  "the settings given)", None, group.name)
+
+    report_message(f"`-w {group.name}` was expanded to its {len(phyla)} phyla with "
+                   f"genomes in the NCBI table: {', '.join(phyla)}.", "yellow",
+                   ii="    ", si="    ", width=100, trailing_newline=False)
+
+    rows, seen, derep = [], set(), None
+    for phylum in phyla:
+        kwargs = dict(reps_only=reps_only, accession_prefixes=prefixes,
+                      assembly_levels=assembly_levels, exclude_cores=exclude_cores,
+                      target_domain=group.domain, target_rank="phylum")
+        selection = select_ref_genomes(table_path, "ncbi", phylum,
+                                       derep_rank=args.derep_rank, **kwargs)
+        derep = derep or selection.effective_derep_rank
+        warnings = selection.warnings
+        if not selection.rows and selection.effective_derep_rank not in (None, "phylum"):
+            selection = select_ref_genomes(table_path, "ncbi", phylum,
+                                           derep_rank="phylum", **kwargs)
+            if selection.rows:
+                warnings = [f"No '{phylum}' genome had a {derep} assigned, so its single "
+                            f"best genome was kept instead of one per {derep}."]
+        for warning in warnings:
+            report_message(warning, "yellow", ii="    ", si="    ", width=100,
+                           trailing_newline=False)
+        for row in selection.rows:
+            if row["assembly_accession"] not in seen:
+                seen.add(row["assembly_accession"])
+                rows.append(row)
+    print("")
+
+    label = (f"{group.name} (its {len(phyla)} phyla"
+             + (f", dereplicated to one genome per {derep} within each)" if derep else ")"))
+    return _NcbiSelection(rows, label, None, group.name, derep)
 
 
 def _select_by_taxid(table_path, taxid, reps_only=False, assembly_levels=None):

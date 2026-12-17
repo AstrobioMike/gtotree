@@ -6,7 +6,8 @@ Takes a directory of finished `gtt gen-scg-hmms` runs and:
 
   1. reads each run's outputs to build its row for `hmm_sets/hmm-sources-and-info.tsv`
   2. OVERWRITES that table with the current generation's rows
-  3. writes a shell script of `gh release upload` commands
+  3. writes a shell script of `gh release upload` commands (a set's reference
+     proteins, when it has them, go up with its .hmm)
 
 Kept separate from the build because the two fail differently. A build failure costs
 hours and is worth resuming; an upload failure costs seconds and shouldn't require
@@ -48,7 +49,12 @@ BASE_COLUMNS = ["file", "source", "target_taxa", "rank", "num_genes", "link",
 # or hardcoding "Gammaproteobacteria goes under Pseudomonadota" in the CLI. Both come
 # from the plan table, which got them from the parquet.
 ADDED_COLUMNS = ["domain", "parent", "gtdb_release", "pfam_version", "num_genomes",
-                 "derep_rank", "date_built"]
+                 "derep_rank", "date_built", "ncbi_data_date", "ref_proteins_link"]
+# `ncbi_data_date` is the provenance of a set built from NCBI's taxonomy (the
+# eukaryotic sets, [[ncbi_sets]] in scg-sets.toml) in place of `gtdb_release`.
+# `ref_proteins_link` is where a set's reference proteins download from (see
+# gtotree/utils/hmms/ref_proteins.py); GToTree finds such a set's genes with miniprot,
+# and a set without the link gets prodigal, so the column must survive every publish.
 ALL_COLUMNS = BASE_COLUMNS + ADDED_COLUMNS
 
 # Sets that aren't built from GTDB and so have no build directory to scan. Their rows
@@ -172,6 +178,15 @@ def scan_build_dir(build_dir):
     hmm_file = hmm_candidates[0]
     hmm_path = os.path.join(build_dir, hmm_file)
 
+    # reference proteins written beside the .hmm (`--write-ref-proteins`), checked
+    # against it: a file from another build would publish proteins for other genes
+    from gtotree.utils.hmms.ref_proteins import find_ref_proteins, RefProteinsMismatch
+    try:
+        found = find_ref_proteins(hmm_path)
+    except RefProteinsMismatch as e:
+        return None, str(e)
+    ref_proteins_path = os.path.join(build_dir, os.path.basename(found)) if found else None
+
     accessions, names = [], []
     with open(targets_path) as f:
         for row in csv.DictReader(f, delimiter="\t"):
@@ -191,6 +206,7 @@ def scan_build_dir(build_dir):
         "name": name,
         "hmm_file": hmm_file,
         "hmm_path": hmm_path,
+        "ref_proteins_path": ref_proteins_path,
         "num_genes": len(accessions),
         "pfam_names": ",".join(names),
         "pfam_accessions": ",".join(accessions),
@@ -205,6 +221,8 @@ def build_row(info, plan_row, release_url, gtdb_release, source, built_on):
         value = (plan_row or {}).get(column) or "NA"
         return value.strip() or "NA"
 
+    from_ncbi = from_plan("source") == "ncbi"
+    refs = info.get("ref_proteins_path")
     return {
         "file": info["hmm_file"],
         "source": source,
@@ -217,7 +235,10 @@ def build_row(info, plan_row, release_url, gtdb_release, source, built_on):
         "pfam_names": info["pfam_names"],
         "pfam_accessions": info["pfam_accessions"],
         "md5": info["md5"],
-        "gtdb_release": gtdb_release,
+        "gtdb_release": "NA" if from_ncbi else gtdb_release,
+        "ncbi_data_date": from_plan("data_version") if from_ncbi else "NA",
+        "ref_proteins_link": (f"{release_url}/{os.path.basename(refs)}" if refs
+                              else "NA"),
         "pfam_version": info["pfam_version"],
         "num_genomes": info["num_genomes"],
         "derep_rank": from_plan("derep_rank"),
@@ -247,6 +268,10 @@ def write_upload_script(path, infos, release_tag, repo):
                      f"{info['num_genomes']} genomes")
         lines.append(f'gh release upload "$RELEASE_TAG" "{info["hmm_path"]}" '
                      f'--repo "$REPO" --clobber')
+        if info.get("ref_proteins_path"):
+            # its genes are found from these; the two always travel together
+            lines.append(f'gh release upload "$RELEASE_TAG" '
+                         f'"{info["ref_proteins_path"]}" --repo "$REPO" --clobber')
         lines.append("")
 
     with open(path, "w") as f:
@@ -306,6 +331,11 @@ def main():
             skipped.append((os.path.basename(subdir), problem))
             continue
         plan_row = plan.get(info["name"].lower())
+        if ((plan_row or {}).get("domain") == "Eukaryota"
+                and not info["ref_proteins_path"]):
+            skipped.append((info["name"], "eukaryotic set without its reference "
+                            "proteins (build it with --write-ref-proteins)"))
+            continue
         infos.append(info)
         new_rows.append(build_row(info, plan_row, release_url, args.gtdb_release,
                                   args.source, built_on))

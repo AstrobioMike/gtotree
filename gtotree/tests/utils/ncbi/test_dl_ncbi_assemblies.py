@@ -92,7 +92,7 @@ class TestResolveTargets:
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    side_effect=[(first.accessions, first), (second.accessions, second)]), \
              patch(f"{_MOD}.expand_wanted_ref_tax",
-                   return_value=(["Bacteria", "Escherichia"], [])):
+                   return_value=(["Bacteria", "Escherichia"], [], set())):
             got, selections, _ = resolve_targets(
                 _args(wanted_ref_tax=["Bacteria", "Escherichia"]))
 
@@ -108,7 +108,7 @@ class TestResolveTargets:
         sel = _selection("Bacteria", ["GCF_1", "GCF_2"])
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    return_value=(sel.accessions, sel)), \
-             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["Bacteria"], [])):
+             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["Bacteria"], [], set())):
             got, selections, _ = resolve_targets(
                 _args(ncbi_accessions=str(accs), wanted_ref_tax=["Bacteria"]))
         assert got == ["GCF_1", "GCF_2"]
@@ -118,7 +118,7 @@ class TestResolveTargets:
         sel = _selection("T", ["GCF_1"])
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    return_value=(sel.accessions, sel)) as m, \
-             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [])):
+             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [], set())):
             resolve_targets(_args(wanted_ref_tax=["T"], ncbi_section="genbank"))
         assert m.call_args.kwargs["ncbi_section"] == "genbank"
 
@@ -126,7 +126,7 @@ class TestResolveTargets:
         sel = _selection("T", ["GCF_1"])
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    return_value=(sel.accessions, sel)) as m, \
-             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [])):
+             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [], set())):
             resolve_targets(_args(wanted_ref_tax=["T"], min_completeness=90.0,
                                   max_contamination=5.0))
         assert m.call_args.kwargs["min_completeness"] == 90.0
@@ -138,7 +138,7 @@ class TestResolveTargets:
         (TaxonNotFound("nope"), "doesn't seem to exist"),
     ])
     def test_resolution_errors_exit_with_gtotree_wording(self, err, expected, capsys):
-        with patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["X"], [])), \
+        with patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["X"], [], set())), \
              patch(f"{_MOD}.resolve_wanted_ref_tax_accessions", side_effect=err):
             with pytest.raises(SystemExit):
                 resolve_targets(_args(wanted_ref_tax=["X"]))
@@ -155,7 +155,7 @@ class TestDryRun:
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    side_effect=[(first.accessions, first), (second.accessions, second)]), \
              patch(f"{_MOD}.expand_wanted_ref_tax",
-                   return_value=(["Bacteria", "Escherichia"], [])), \
+                   return_value=(["Bacteria", "Escherichia"], [], set())), \
              patch(f"{_MOD}.get_ncbi_assembly_data"), \
              patch(f"{_MOD}.download_assemblies") as dl:
             dl_ncbi_assemblies(a)
@@ -244,7 +244,7 @@ class TestSelectionSkipsMetadataRows:
         sel = _selection("T", ["GCF_1"])
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    return_value=(sel.accessions, sel)) as m, \
-             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [])):
+             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [], set())):
             resolve_targets(_args(wanted_ref_tax=["T"], **kwargs))
         return m.call_args.kwargs
 
@@ -263,7 +263,7 @@ class TestSelectionSkipsMetadataRows:
             with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                        return_value=(sel.accessions, sel)), \
                  patch(f"{_MOD}.expand_wanted_ref_tax",
-                       return_value=(["Bacteria"], [])):
+                       return_value=(["Bacteria"], [], set())):
                 return resolve_targets(a)
 
         dry_accs, dry_sels, _ = run(True)
@@ -283,7 +283,7 @@ class TestAssemblyLevelPlumbing:
         sel = _selection("T", ["GCF_1"])
         with patch(f"{_MOD}.resolve_wanted_ref_tax_accessions",
                    return_value=(sel.accessions, sel)) as m, \
-             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [])):
+             patch(f"{_MOD}.expand_wanted_ref_tax", return_value=(["T"], [], set())):
             resolve_targets(_args(wanted_ref_tax=["T"], source="ncbi", **kwargs))
         return m.call_args.kwargs
 

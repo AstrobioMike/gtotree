@@ -8,6 +8,7 @@ from gtotree.utils.misc.messaging import (report_processing_stage,
                                      report_fasta_update,
                                      report_AA_update,
                                      report_genome_processing_update,
+                                     report_eukaryotes_called_with_pyrodigal,
                                      report_ncbi_accs_not_found,
                                      report_pfam_searching_update,
                                      report_ko_searching_update)
@@ -423,6 +424,7 @@ def _finalize(args, run_data, plan):
     if plan.do_scg:
         write_removed_genomes_report(run_data)
     report_genome_processing_update(run_data, searched=plan.do_scg)
+    report_eukaryotes_called_with_pyrodigal(run_data)
 
     # like the SCG rebuild below, the Pfam/KO outputs were already built by the run
     # that completed this stage; rebuilding them on a resume could only lose things

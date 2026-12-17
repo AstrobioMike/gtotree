@@ -4,7 +4,9 @@ Driver-side --wanted-ref-tax (-w) resolution
 
 from gtotree.utils.taxonomy.tax_derep import select_ref_genomes, size_advice
 from gtotree.utils.taxonomy.empty_selection import empty_selection_message
-from gtotree.utils.taxonomy.tax_targets import expand_all_targets, is_all_target
+from gtotree.utils.taxonomy.tax_targets import (expand_all_targets, is_all_target,
+                                                is_expanded_target, group_target,
+                                                group_phyla_in_asset)
 from gtotree.utils.gtdb.get_gtdb_data import (gtdb_data_table_path,
                                               check_gtdb_location_var_is_set,
                                               report_gtdb_version_info)
@@ -99,22 +101,70 @@ def _table_path_for_source(source):
     return core_source, table_path_fn()
 
 
-def expand_wanted_ref_tax(source, taxa):
-    taxa = list(taxa or [])
-    if not any(is_all_target(t) for t in taxa):
-        return taxa, []
+def expand_wanted_ref_tax(source, taxa, ncbi_section=None, assembly_levels=None):
+    """
+    Expand 'all' and group names (e.g. 'Fungi', see tax_targets.GROUP_TARGETS) in
+    `taxa`, preserving order and dropping duplicates.
+
+    A group expands only to its phyla that have genomes in the pool `ncbi_section` and
+    `assembly_levels` leave, the same pool the pull itself uses.
+
+    Returns (expanded_taxa, notes, optional): `notes` holds one line per expansion for
+    the caller to print (empty when nothing was expanded), and `optional` the
+    lowercased names that came only from a group. A group's phylum can select nothing
+    (e.g., NCBI assigns no class to any Microsporidia, so dereplicating by class leaves
+    none), and such a phylum falls back to its single best genome (`within_group`)
+    rather than stopping the run; a taxon named on its own still stops it.
+
+    Raises WantedRefTaxError for an unknown source, a group under GTDB (which holds
+    only Bacteria and Archaea), or a group with no genomes in the pool.
+    """
+    taxa = [t for t in (taxa or []) if str(t).strip()]
+    if not any(is_expanded_target(t) for t in taxa):
+        return taxa, [], set()
 
     core_source, table_path = _table_path_for_source(source)
+    source_label = str(source).upper()
+    notes = []
 
-    return expand_all_targets(table_path, core_source, taxa)
+    if any(is_all_target(t) for t in taxa):
+        taxa, domains = expand_all_targets(table_path, core_source, taxa)
+        notes.append(f"`-w all` was expanded to the domains in the {source_label} "
+                     f"table: {', '.join(domains)}.")
 
+    expanded = []
+    seen = set()
+    named = {str(t).strip().lower() for t in taxa if group_target(t) is None}
+    optional = set()
+    for taxon in taxa:
+        group = group_target(taxon)
+        if group is None:
+            names = [taxon]
+        else:
+            if core_source == "gtdb":
+                raise WantedRefTaxError(
+                    f"`-w {group.name}` needs `--source ncbi`, since GTDB holds only "
+                    "bacteria and archaea.")
+            names = group_phyla_in_asset(
+                table_path, core_source, group,
+                accession_prefixes=section_prefixes(source, ncbi_section),
+                assembly_levels=assembly_levels)
+            if not names:
+                raise WantedRefTaxError(
+                    f"None of the {group.name} phyla have genomes in the "
+                    f"{source_label} table with the settings given (e.g., "
+                    f"`--ncbi-section {ncbi_section or 'refseq'}`).")
+            notes.append(f"`-w {group.name}` was expanded to its {len(names)} phyla "
+                         f"with genomes in the {source_label} table: "
+                         f"{', '.join(names)}.")
+            optional |= {n.lower() for n in names} - named
+        for name in names:
+            key = str(name).strip().lower()
+            if key not in seen:
+                seen.add(key)
+                expanded.append(name)
 
-def describe_all_expansion(source, domains):
-    """The one-line 'this is what all meant' note, or None."""
-    if not domains:
-        return None
-    return (f"`-w all` was expanded to the domains in the {str(source).upper()} "
-            f"table: {', '.join(domains)}.")
+    return expanded, notes, optional
 
 
 def describe_source_version(source):
@@ -141,7 +191,7 @@ def resolve_wanted_ref_tax_accessions(source, taxon, target_rank=None,
                                       building_tree=False, exclude_cores=None,
                                       reps_only=None, assembly_levels=None,
                                       reps_only_requested=None, reps_flag=None,
-                                      reps_widen_hint=None):
+                                      reps_widen_hint=None, within_group=False):
     """
     Resolve `-w <taxon>` to a list of assembly accessions plus the RefGenomeSelection
     it came from (for warnings / provenance the caller may want to surface).
@@ -203,6 +253,12 @@ def resolve_wanted_ref_tax_accessions(source, taxon, target_rank=None,
         than applied to its result, so the listed genomes leave the candidate pool
         before dereplication: excluding a group's chosen representative promotes the
         next-best genome in that group instead of dropping the group entirely.
+    within_group : bool
+        The taxon is one of a group's phyla (see expand_wanted_ref_tax), where one
+        phylum selecting nothing shouldn't stop the run. If dereplication leaves
+        nothing (e.g., no genome has a class assigned), its single best genome is kept
+        instead; if even that finds nothing, an empty selection comes back with the
+        reason as a warning, instead of raising.
     building_tree : bool
         Whether the selected genomes become a tree. Only the main GToTree driver sets
         this; `gtt gen-scg-hmms` and `gtt search-annotations` share this
@@ -241,7 +297,7 @@ def resolve_wanted_ref_tax_accessions(source, taxon, target_rank=None,
         diagnose_empty=True)
 
     if not selection.accessions:
-        raise WantedRefTaxError(empty_selection_message(
+        message = empty_selection_message(
             selection, taxon_flag="--wanted-ref-tax",
             assembly_levels=assembly_levels,
             ncbi_section=(None if str(source).strip().lower() == "gtdb"
@@ -251,9 +307,39 @@ def resolve_wanted_ref_tax_accessions(source, taxon, target_rank=None,
             reps_flag=reps_flag,
             reps_widen_hint=reps_widen_hint,
             min_completeness=min_completeness,
-            max_contamination=max_contamination))
+            max_contamination=max_contamination)
+        if not within_group:
+            raise WantedRefTaxError(message)
 
-    if building_tree:
+        derep = selection.effective_derep_rank
+        if derep and derep != selection.resolved_rank:
+            fallback = select_ref_genomes(
+                table_path, core_source, selection.canonical,
+                target_rank=selection.resolved_rank,
+                derep_rank=selection.resolved_rank,
+                screen_against=screen_against,
+                accession_prefixes=section_prefixes(source, ncbi_section),
+                reps_only=reps_only,
+                assembly_levels=assembly_levels,
+                min_completeness=min_completeness,
+                max_contamination=max_contamination,
+                target_domain=target_domain,
+                exclude_cores=exclude_cores,
+                include_rows=include_rows)
+            if fallback.accessions:
+                # the fallback's own warning is the generic "same rank as the target"
+                # one, which would read as though the user had asked for it
+                fallback.warnings = [
+                    f"No '{selection.canonical}' genome had a {derep} assigned, so its "
+                    f"single best genome was kept instead of one per {derep}."]
+                return fallback.accessions, fallback
+
+        selection.warnings.append(f"'{taxon}' was left out: {message}")
+        return [], selection
+
+    # a group's phyla are one request: per-phylum "only N genomes" advice would be
+    # repeated for each and misread as the whole selection's size
+    if building_tree and not within_group:
         selection.warnings.extend(
             size_advice(len(selection.accessions),
                         selection.resolved_rank,

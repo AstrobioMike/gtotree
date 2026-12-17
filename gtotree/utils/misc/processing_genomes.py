@@ -8,7 +8,8 @@ amino-acid FASTA (plus nucleotides in nucleotide mode).
 import urllib.request
 import urllib.error
 import http.client
-from gtotree.utils.misc.gene_calling import call_genes, GenomeTooShort
+from gtotree.utils.misc.gene_calling import (call_genes, GenomeTooShort,
+                                             find_genes_with_miniprot, GeneFindingFailed)
 import gzip
 import shutil
 import os
@@ -601,13 +602,21 @@ def run_prodigal(id, run_data, full_inpath = None, group = None):
     done = False
     error = None
     try:
-        # in-process via pyrodigal: the same calls as the prodigal binary (see
-        # gene_calling), written atomically and already free of '*' stop characters
-        call_genes(in_path, out_AA_path,
-                   out_nt_path if run_data.nucleotide_mode else None)
+        if run_data.ref_proteins_path:
+            # the SCG set ships reference proteins (a eukaryotic set): its genes are
+            # found by aligning them to the genome (see gene_calling)
+            find_genes_with_miniprot(in_path, run_data.ref_proteins_path, out_AA_path,
+                                     out_nt_path if run_data.nucleotide_mode else None)
+        else:
+            # in-process via pyrodigal: the same calls as the prodigal binary (see
+            # gene_calling), written atomically and already free of '*' stop characters
+            call_genes(in_path, out_AA_path,
+                       out_nt_path if run_data.nucleotide_mode else None)
         done = True
     except GenomeTooShort:
         error = PRODIGAL_TOO_SHORT_REASON
+    except GeneFindingFailed as e:
+        error = _condense(str(e))
     except Exception as e:
         # unreadable input, pyrodigal missing, a failed write
         error = f"gene calling failed: {type(e).__name__}: {_condense(str(e))}"
@@ -620,7 +629,8 @@ def run_prodigal(id, run_data, full_inpath = None, group = None):
         done = False
 
     if not done and error is None:
-        error = "prodigal produced no genes"
+        error = ("miniprot found no genes" if run_data.ref_proteins_path
+                 else "prodigal produced no genes")
 
     return done, error
 

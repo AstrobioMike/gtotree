@@ -337,7 +337,9 @@ def test_fetch_without_fallback_raises(tmp_path, monkeypatch):
 
     _patch_downloader(monkeypatch, behavior)
 
-    with pytest.raises(TargetGenomeError, match="download failed"):
+    # without the fallback (a set built with reference proteins), a genome with no
+    # protein file is left out, and says so, rather than having genes called
+    with pytest.raises(TargetGenomeError, match="no protein file available at NCBI"):
         mod.fetch_amino_acids("GCA_1.1", {"base_link": "https://x/GCA_1.1_ASM"},
                               str(tmp_path), nucleotide_fallback=False)
 

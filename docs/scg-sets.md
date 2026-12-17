@@ -67,6 +67,12 @@ We can view which are available by running **`gtt hmms`**.
 |Thermoplasmatota|phylum|93|180|genus|
 |Thermoproteota|phylum|73|338|genus|
 
+#### Eukarya
+
+|SCG-set|Rank|Target genes|Genomes used|Dereplicated at|
+|----|:----:|:----:|:----:|:----:|
+|Fungi|kingdom|250|298|genus|
+
 #### Spanning more than one domain
 
 |SCG-set|Scope|Target genes|Source|
@@ -81,16 +87,14 @@ and in the GToTree installed location (see `gtt hmms`).
 
 ## How these were generated
 
-All 45 GTDB-based sets were built with `gtt gen-scg-hmms`, the same helper program that
-ships with GToTree for building your own (run `gtt gen-scg-hmms -h`). In outline:
+All sets other than the Universal Hug et al. set were built with `gtt gen-scg-hmms`, the same helper program that ships with GToTree for building your own (run `gtt gen-scg-hmms -h`). In outline:
 
 1. All Pfams from release 38.2 were downloaded. Those that didn't cover more than 50% (on
    average) of the underlying protein sequences that built that Pfam's HMM were filtered
    out, so no two Pfams from the same source protein could both be included.
 
-2. For each target taxon, the genomes classified to it in GTDB r232 were gathered and
-   dereplicated (to one per genus for most sets; see the "Dereplicated at" column above),
-   which keeps a handful of heavily sequenced genera from dominating the counts.
+2. For each target taxon, the genomes classified to it in GTDB r232 were gathered (or gathered 
+   from NCBI for eukarya), and dereplicated (to one per genus for most sets; see the "Dereplicated at" column above), which keeps a handful of heavily sequenced genera from dominating the counts.
 
 3. The filtered Pfams were searched against all coding sequences of those genomes using
    the gathering thresholds curated in the Pfam models, and hits per Pfam per genome
@@ -119,6 +123,15 @@ can also build a set from your own genomes. See `gtt gen-scg-hmms -h` for the fi
 options (`--min-completeness`, `--max-contamination`, `--percent-single-copy`,
 `--min-pfam-coverage`, `--max-shared-protein-percent`).
 
+
+For a set built from eukaryotes, add `--write-ref-proteins`. Alongside `<name>.hmm` it
+writes `<name>-ref-proteins.faa`: for each SCG, the target genomes' proteins clustered at
+50% identity (with MMseqs2), one per cluster. GToTree uses these to find the genes, with
+miniprot, in genomes that need them found, since Prodigal can't call eukaryotic genes.
+GToTree looks for them beside the HMM file, so keep the two files together. For the same
+reason, such a set is built only from genomes that have proteins (annotated NCBI
+assemblies, GenBank files with CDS translations, amino-acid files): one without them is
+left out rather than having its genes called.
 
 Once a run has finished, a new set with a different `-p` and/or `--max-hmms` can be built
 from it without redoing the genome downloads or the search:

@@ -18,6 +18,7 @@ class CitationsInfo:
         "Hyatt, D. et al. Prodigal: prokaryotic gene recognition and translation initiation site identification. BMC Bioinformatics. 2010; 11, 119. doi.org/10.1186/1471-2105-11-119\n"
         "Larralde, M. Pyrodigal: Python bindings and interface to Prodigal, an efficient method for gene prediction in prokaryotes. J. Open Source Softw. 2022; 7(72), 4296. doi.org/10.21105/joss.04296\n\n"
     )
+    miniprot = "Li H. Protein-to-genome alignment with miniprot. Bioinformatics. 2023; 39(1), btad014. doi.org/10.1093/bioinformatics/btad014\n\n"
     gtdb = "Parks DH et al. A complete domain-to-species taxonomy for Bacteria and Archaea. Nat. Biotech. 2020. doi.org/10.1038/s41587-020-0501-8\n\n"
     fasttree = "Price MN et al. FastTree2 - approximately maximum-likelihood trees for large alignments. PLoS One. 2010; 5. doi.org/10.1371/journal.pone.0009490\n\n"
     veryfasttree = "Pineiro C et al. VeryFastTree: speeding up the estimation of phylogenies for large alignments through parallelization and vectorization strategies. Bioinformatics. 2020. doi.org/10.1093/bioinformatics/btaa582\n\n"
@@ -50,7 +51,12 @@ def generate_citations_info(run_data):
         outfile.write(f"TrimAl {get_trimal_version()}\n")
         outfile.write(citations_info.trimal)
 
-        if run_data.tools_used.prodigal_used:
+        # genes found by the run: with miniprot when the SCG set ships reference
+        # proteins (see hmms/ref_proteins.py), otherwise called with pyrodigal
+        if run_data.tools_used.prodigal_used and run_data.ref_proteins_path:
+            outfile.write(f"miniprot {get_miniprot_version()}\n")
+            outfile.write(citations_info.miniprot)
+        elif run_data.tools_used.prodigal_used:
             outfile.write(f"Prodigal (via pyrodigal {get_pyrodigal_version()})\n")
             outfile.write(citations_info.prodigal)
 
@@ -128,6 +134,11 @@ def get_muscle_version():
 def get_trimal_version():
     ver = _extract_version(_tool_output(["trimal", "--version"]), marker="trim")
     return f"v{ver}" if ver else ""
+
+def get_miniprot_version():
+    # e.g. "0.18-r281": the release plus its revision
+    match = re.search(r"\d+\.\d+(?:-r\d+)?", _tool_output(["miniprot", "--version"]))
+    return f"v{match.group(0)}" if match else ""
 
 def get_pyrodigal_version():
     try:

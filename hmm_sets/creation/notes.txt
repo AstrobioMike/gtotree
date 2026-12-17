@@ -6,6 +6,9 @@
 # this counts taxa and chooses which will be prepackaged (it reads the scg-sets.toml)
 python plan-scg-sets.py
 
+# eukaryotic sets ([[ncbi_sets]] in scg-sets.toml) are counted from the NCBI table and
+# built with --write-ref-proteins, which needs mmseqs2
+
 # this builds them all, produced by above
 bash plan/build-scg-sets.sh
 

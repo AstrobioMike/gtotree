@@ -133,8 +133,10 @@ class TestAllExpansionInTheDriver:
             canonical = "X"
 
         monkeypatch.setattr(preflight_checks, "expand_wanted_ref_tax",
-                            lambda source, taxa: (["Archaea", "Bacteria"],
-                                                  ["Archaea", "Bacteria"]))
+                            lambda source, taxa, **kw: (
+                                ["Archaea", "Bacteria"],
+                                ["`-w all` was expanded to the domains in the GTDB "
+                                 "table: Archaea, Bacteria."], set()))
 
         def _fake(source, taxon, **kw):
             resolved.append(taxon)
@@ -154,8 +156,10 @@ class TestAllExpansionInTheDriver:
             canonical = "X"
 
         monkeypatch.setattr(preflight_checks, "expand_wanted_ref_tax",
-                            lambda source, taxa: (["Archaea", "Bacteria"],
-                                                  ["Archaea", "Bacteria"]))
+                            lambda source, taxa, **kw: (
+                                ["Archaea", "Bacteria"],
+                                ["`-w all` was expanded to the domains in the GTDB "
+                                 "table: Archaea, Bacteria."], set()))
         monkeypatch.setattr(preflight_checks, "resolve_wanted_ref_tax_accessions",
                             lambda *a, **kw: (["GCF_1"], _Selection()))
 
@@ -173,7 +177,7 @@ class TestAllExpansionInTheDriver:
         monkeypatch.setattr(preflight_checks, "resolve_wanted_ref_tax_accessions",
                             lambda *a, **kw: (["GCF_1"], _Selection()))
         monkeypatch.setattr(preflight_checks, "expand_wanted_ref_tax",
-                            lambda source, taxa: (list(taxa), []))
+                            lambda source, taxa, **kw: (list(taxa), [], set()))
 
         select_wanted_ref_tax(_Args(wanted_ref_tax=["Alteromonas"]), None)
 

@@ -17,7 +17,6 @@ import pytest  # type: ignore
 from gtotree.utils.taxonomy.tax_ranks import RANKS, NA
 import gtotree.utils.taxonomy.wanted_ref_tax as wrt
 from gtotree.utils.taxonomy.wanted_ref_tax import (WantedRefTaxError,
-                                                   describe_all_expansion,
                                                    expand_wanted_ref_tax,
                                                    resolve_wanted_ref_tax_accessions)
 
@@ -99,12 +98,12 @@ def assets(tmp_path, monkeypatch):
 class TestExpansion:
 
     def test_gtdb_all_is_the_two_prokaryotic_domains(self, assets):
-        taxa, domains = expand_wanted_ref_tax("gtdb", ["all"])
+        taxa, _notes, optional = expand_wanted_ref_tax("gtdb", ["all"])
         assert taxa == ["Archaea", "Bacteria"]
-        assert domains == taxa
+        assert optional == set()
 
     def test_ncbi_all_includes_eukaryota(self, assets):
-        taxa, _domains = expand_wanted_ref_tax("ncbi", ["all"])
+        taxa, _notes, _optional = expand_wanted_ref_tax("ncbi", ["all"])
         assert taxa == ["Archaea", "Bacteria", "Eukaryota"]
 
     def test_the_domain_list_comes_from_the_asset_not_a_hardcode(self, assets):
@@ -120,13 +119,14 @@ class TestExpansion:
         assert NA not in expand_wanted_ref_tax("ncbi", ["all"])[0]
 
     def test_repeated_w_is_preserved_and_deduped(self, assets):
-        taxa, _domains = expand_wanted_ref_tax("gtdb", ["all", "Bacteria"])
+        taxa, _notes, _optional = expand_wanted_ref_tax("gtdb", ["all", "Bacteria"])
         assert taxa == ["Archaea", "Bacteria"]
 
     def test_no_expansion_without_all(self, assets):
-        taxa, domains = expand_wanted_ref_tax("gtdb", ["Bphy"])
+        taxa, notes, optional = expand_wanted_ref_tax("gtdb", ["Bphy"])
         assert taxa == ["Bphy"]
-        assert domains == []
+        assert notes == []
+        assert optional == set()
 
     def test_unknown_source_is_a_wanted_ref_tax_error(self, assets):
         with pytest.raises(WantedRefTaxError):
@@ -136,19 +136,16 @@ class TestExpansion:
 class TestExpansionNote:
 
     def test_note_names_the_source_and_the_domains(self, assets):
-        _taxa, domains = expand_wanted_ref_tax("ncbi", ["all"])
-        note = describe_all_expansion("ncbi", domains)
-        assert "NCBI" in note
-        assert "Archaea, Bacteria, Eukaryota" in note
-
-    def test_no_note_when_nothing_was_expanded(self):
-        assert describe_all_expansion("gtdb", []) is None
+        _taxa, notes, _optional = expand_wanted_ref_tax("ncbi", ["all"])
+        assert len(notes) == 1
+        assert "NCBI" in notes[0]
+        assert "Archaea, Bacteria, Eukaryota" in notes[0]
 
 
 class TestSelectionAfterExpansion:
 
     def test_each_expanded_domain_resolves_like_any_other_target(self, assets):
-        taxa, _domains = expand_wanted_ref_tax("gtdb", ["all"])
+        taxa, _notes, _optional = expand_wanted_ref_tax("gtdb", ["all"])
         for taxon in taxa:
             accessions, selection = resolve_wanted_ref_tax_accessions(
                 "gtdb", taxon, derep_rank="class")

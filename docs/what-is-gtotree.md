@@ -44,6 +44,8 @@ Any combination of the following, with each genome's sequences retrieved and pre
 * **Amino-acid fasta files (`-A`)**: used as they are
 * **GenBank files (`-g`)**: CDSs are extracted if annotated, otherwise they are identified with Prodigal
 
+When the SCG-set being used ships reference proteins (i.e., the eukaryotic sets, like `Fungi`), genes that need to be identified are instead found by aligning those proteins to the genome with the [miniprot](https://github.com/lh3/miniprot) as a gene finder, since Prodigal is built for bacterial and archaeal genes.
+
 ### Identify target genes
 
 * GToTree searches each genome for the target genes of the specified single-copy gene-set with HMMER3 (via [pyhmmer](https://pyhmmer.readthedocs.io/)), using each profile's own gathering cutoff
