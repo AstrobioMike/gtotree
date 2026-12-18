@@ -269,10 +269,10 @@ def build_parser(parent_subparsers=None):
     optional.add_argument(
         "--source",
         type=str.lower,
-        default="gtdb",
+        default=None,
         choices=["gtdb", "ncbi"],
         help=("Which taxonomy source to select `--wanted-ref-tax` genomes from "
-              "(default: gtdb)"),
+              "(default: gtdb; eukaryotic `-w` targets switch it to ncbi)"),
         action="store",
     )
 
@@ -639,6 +639,9 @@ def run_search(args, specs=None):  # pragma: no cover
 
     args = fill_in_shared_args(args)
     args = check_args_multi(args, specs)
+    # `--source` as given, or NCBI when it wasn't and every `-w` target is eukaryotic
+    from gtotree.utils.taxonomy.wanted_ref_tax import settle_source
+    args = settle_source(args)
 
     active_specs = requested_specs(args, specs)
     for spec in active_specs:

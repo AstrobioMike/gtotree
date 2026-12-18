@@ -84,14 +84,16 @@ def build_parser(parent_subparsers=None):
     labels.add_argument(
         "-D", "--add-gtdb-tax",
         help=("Add GTDB taxonomic lineage to the labels of any genomes that came from "
-              "NCBI accessions. See `--lineage-ranks`."),
+              "NCBI accessions. Can be given with `-t`, which then labels the genomes "
+              "GTDB doesn't have (e.g., eukaryotes). See `--lineage-ranks`."),
         action="store_true",
     )
 
     labels.add_argument(
         "-t", "--add-ncbi-tax",
         help=("Add NCBI taxonomic lineage to the labels of any genomes that came from "
-              "NCBI accessions. See `--lineage-ranks`."),
+              "NCBI accessions. With `-D` too, only for the genomes GTDB doesn't have. "
+              "See `--lineage-ranks`."),
         action="store_true",
     )
 
@@ -149,11 +151,6 @@ def check_args(args):
         raise UpdateHeadersError(
             "We need to know which finished GToTree run to re-label! Point `-i` at its "
             "output directory.")
-
-    if args.add_gtdb_tax and args.add_ncbi_tax:
-        raise UpdateHeadersError(
-            "You've asked to add both GTDB and NCBI taxonomy to the labels. Please "
-            "choose one or the other.")
 
     accepted_ranks = ["domain", "phylum", "class", "order", "family", "genus",
                       "species", "strain"]
@@ -312,7 +309,9 @@ def run_update_headers(args):
     ensure_reference_data(args)
 
     if args.add_gtdb_tax or args.add_ncbi_tax:
-        source = "GTDB" if args.add_gtdb_tax else "NCBI"
+        source = " and ".join(name for name, given in
+                              (("GTDB", args.add_gtdb_tax), ("NCBI", args.add_ncbi_tax))
+                              if given)
         with spinner(f"Pulling {source} lineages...", "", clear_on_done=True,
                      reclaim_line=True):
             args, run_data = build_new_mapping_dict(args, run_data)

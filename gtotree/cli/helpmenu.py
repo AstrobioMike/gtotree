@@ -161,8 +161,8 @@ ENTRIES = [
          May be given more than once to pool several taxa (e.g., `-w Bacteria
          -w Archaea`); each is resolved and dereplicated on its own, then merged.
 
-         `-w Fungi` (with `--source ncbi`) expands to the fungal phyla in NCBI's
-         taxonomy, each dereplicated on its own, and auto-selects the `Fungi` SCG-set.
+         `-w Fungi` expands to the fungal phyla in NCBI's taxonomy, each dereplicated
+         on its own, and auto-selects the `Fungi` SCG-set.
 
          Note: If `-H` is not specified, but `-w` is, the SCG-set will be auto-selected based on
          the taxa provided here. The lowest-rank pre-packaged set covering all of the
@@ -180,6 +180,12 @@ ENTRIES = [
          """
          Which database the `-w` taxon and its genomes are drawn from. Options are
          "gtdb" or "ncbi".
+
+         GTDB holds only bacteria and archaea, so when `--source` isn't given and every
+         `-w` target is eukaryotic (e.g., `-w Fungi`), "ncbi" is used. To mix eukaryotes
+         with GTDB taxa, give `--source ncbi`, or get each group's accessions with
+         `gtt get-accs-from-gtdb` and `gtt get-accs-from-ncbi`, give them to `-a`, and
+         add `-D` and `-t` to label each with its own taxonomy.
          """,
          FULL),
 
@@ -270,6 +276,9 @@ ENTRIES = [
 
          Note: You can use the `-w` parameter here to include reference genomes
          based on GTDB taxonomy searches.
+
+         Can be given along with `-t`: genomes GTDB has get GTDB's lineage, and the
+         rest (e.g., eukaryotes, which GTDB doesn't hold) get NCBI's.
          """,
          BRIEF),
 
@@ -283,6 +292,8 @@ ENTRIES = [
 
          Note: You can use the `-w` and `--source` parameters here to include reference
          genomes based on NCBI taxonomy searches.
+
+         With `-D` too, NCBI's lineage is added only for the genomes GTDB doesn't have.
          """,
          BRIEF),
 
@@ -292,7 +303,8 @@ ENTRIES = [
          A comma-separated list of the taxonomic ranks you'd like added to the labels
          if adding taxonomic information.
 
-         Note: Strain-level only applicable to NCBI taxonomy (not GTDB).
+         Note: Strain-level only applicable to NCBI taxonomy (not GTDB), so with both
+         `-D` and `-t`, only the labels from NCBI carry it.
          """,
          FULL),
     ]),

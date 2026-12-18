@@ -1001,7 +1001,8 @@ def resolve_input_genomes(args, run_data, error_cls):
             # trailing blank: the spinner that follows prints straight onto its own line
             print(f"{source_line}\n")
 
-        for expansion_note in expansion_notes:
+        source_note = getattr(args, "source_note", None)
+        for expansion_note in ([source_note] if source_note else []) + expansion_notes:
             report_message(expansion_note, color=None, ii="      ", si="      ")
             print("")
 

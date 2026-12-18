@@ -221,10 +221,16 @@ def add_tax_info(df, run_data, args):
     tax_info = run_data.tax_info_dict or {}
 
     tax_cols = list(RANKS)
+    # with both `-D` and `-t`, each genome's lineage is GTDB's where GTDB has it and
+    # NCBI's otherwise, so a column says which
+    if args.add_gtdb_tax and args.add_ncbi_tax:
+        tax_cols.append("taxonomy_source")
 
     tax_df = pd.DataFrame(
         [
-            {"input_acc": acc, **{rank: ranks.get(rank, "NA") for rank in tax_cols}}
+            {"input_acc": acc,
+             **{col: ranks.get("source" if col == "taxonomy_source" else col, "NA")
+                for col in tax_cols}}
             for acc, ranks in tax_info.items()
         ],
         columns=["input_acc"] + tax_cols,

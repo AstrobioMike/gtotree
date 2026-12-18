@@ -39,10 +39,10 @@ gtotree -w Nitrospirota -o nitrospirota-tree
 
 * The taxon can be at any rank (e.g. `-w Bacteria`, `-w Alteromonas`, `-w "Escherichia coli"`).
 * **`-w` may be given more than once** to pool several taxa (e.g. `-w Bacteria -w Archaea`). Each is resolved and dereplicated on its own, then merged.
-* **`--source`** controls which taxonomy the genomes are drawn from, `gtdb` (default) or `ncbi`.
+* **`--source`** controls which taxonomy the genomes are drawn from, `gtdb` (default) or `ncbi`. GTDB holds only bacteria and archaea, so when `--source` isn't given and every `-w` target is eukaryotic (e.g. `-w Fungi`, `-w Ascomycota`), `ncbi` is used, and the run says so. To put eukaryotes and GTDB taxa in one tree, either give `--source ncbi` (the prokaryotes are then selected from NCBI's taxonomy too), or get each group's accessions with `gtt get-accs-from-gtdb` and `gtt get-accs-from-ncbi`, give them together to `-a`, and add both `-D` and `-t` to label each with its own taxonomy (see [below](#specify-to-add-gtdb-lineage-info-to-genome-labels)).
 * **`--target-rank`** disambiguates a name that exists at more than one rank.
 * **`--derep-rank`** dereplicates down to one genome per unique value of a rank. The default, `auto`, uses two ranks finer than the target; `off` keeps dereplication off.
-* **`-w Fungi`** (with `--source ncbi`) pulls fungi. NCBI places Fungi at kingdom, a rank the taxonomy tables don't carry, so it's expanded to the fungal phyla, each dereplicated on its own; a phylum whose genomes have no class assigned (e.g. Microsporidia) contributes its single best genome.
+* **`-w Fungi`** pulls fungi (from NCBI). NCBI places Fungi at kingdom, a rank the taxonomy tables don't carry, so it's expanded to the fungal phyla, each dereplicated on its own; a phylum whose genomes have no class assigned (e.g. Microsporidia) contributes its single best genome.
 
 This can be combined freely with the other input types, so you can add your own new genomes as fasta files alongside references pulled by taxonomy.
 
@@ -118,7 +118,7 @@ Each GToTree run creates an output directory to hold all of the output files. Th
 | in_final_tree | Yes or No, did this genome end up in the final tree |
 | reason_removed | if it didn't, why |
 
-> If target Pfams (`-p`) or KOs (`-K`) were searched, `pfam_search_completed` / `ko_search_completed` columns are added. If taxonomy was added (`-t` or `-D`), a column per taxonomic rank is added.
+> If target Pfams (`-p`) or KOs (`-K`) were searched, `pfam_search_completed` / `ko_search_completed` columns are added. If taxonomy was added (`-t` or `-D`), a column per taxonomic rank is added; with both, a `taxonomy_source` column says which taxonomy (GTDB or NCBI) each genome's lineage came from.
 
 ##### Citations
 * **citations.txt**
@@ -197,14 +197,14 @@ By setting the **`-t`** flag, GToTree will look up NCBI lineage information for 
 
 By setting the **`-D`** flag, GToTree will add GTDB taxonomy information to the labels that appear in the final alignment and in the tree. Which specific taxonomic ranks get added can be specified with the **`-L`** argument.
 
-> `-D` and `-t` can't both be given.
+`-D` and `-t` can be given together, e.g. for a tree of prokaryotes and eukaryotes: genomes GTDB has get GTDB's lineage, and the rest (like eukaryotes, which GTDB doesn't hold) get NCBI's. Strain (`-L`) is only available from NCBI, so it's added only to the NCBI-labelled genomes.
 
 ---
 
 #### Specify which taxonomic ranks to add to genome labels
 * **[-L \<str\>] default: domain,phylum,class,order,family,genus,species**
 
-Provide the **`-t`** or **`-D`** flag in order to add lineage info to the genome labels. By default this adds all seven ranks (domain, phylum, class, order, family, genus, and species), where available. This may be suitable when making a tree across multiple domains, but may be unnecessarily cumbersome when just making a tree of one genus. You can specify which ranks you'd like added with the **`-L`** argument as a comma-separated list, e.g. `-L genus,species`.
+Provide the **`-t`** and/or **`-D`** flag in order to add lineage info to the genome labels. By default this adds all seven ranks (domain, phylum, class, order, family, genus, and species), where available. This may be suitable when making a tree across multiple domains, but may be unnecessarily cumbersome when just making a tree of one genus. You can specify which ranks you'd like added with the **`-L`** argument as a comma-separated list, e.g. `-L genus,species`.
 
 ---
 
@@ -324,6 +324,8 @@ New in v2. If a run is interrupted – a walltime limit, a dropped connection pa
 ```bash
 gtotree -w Nitrospirota -o nitrospirota-tree -R
 ```
+
+That includes stopping a run yourself with Ctrl-C: GToTree winds it down and reminds you to add `-R` when re-running (pressing Ctrl-C a second time stops it at once, which is also safe to resume from).
 
 GToTree fingerprints the inputs and settings of each run. On a resume, if anything that would change the result has been altered (a different SCG-set, a modified input file, a different cutoff), the run stops and tells you which parameter changed rather than silently mixing results from two different analyses. Settings that only affect how the run executes, like `-j`, can be changed freely.
 

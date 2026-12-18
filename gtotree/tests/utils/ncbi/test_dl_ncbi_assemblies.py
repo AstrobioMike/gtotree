@@ -51,8 +51,12 @@ class TestParserFollowsGToTreeConventions:
         args = build_parser().parse_args(["-a", "accs.txt"])
         assert args.ncbi_accessions == ["accs.txt"]   # one or more values
 
-    def test_source_defaults_to_gtdb_like_the_main_driver(self):
-        assert build_parser().parse_args(["-w", "X"]).source == "gtdb"
+    def test_source_is_left_unset_like_the_main_driver(self):
+        """Unset, so a run can tell "not given" from `--source gtdb`; it's settled to
+        gtdb (or ncbi, for eukaryotic `-w` targets) by wanted_ref_tax.settle_source"""
+        from gtotree.cli.parser import parser as main_parser
+        assert build_parser().parse_args(["-w", "X"]).source is None
+        assert main_parser().parse_args(["-w", "X", "-o", "o"]).source is None
 
     def test_derep_rank_defaults_to_auto(self):
         assert build_parser().parse_args(["-w", "X"]).derep_rank == "auto"

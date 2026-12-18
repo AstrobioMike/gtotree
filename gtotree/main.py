@@ -34,6 +34,9 @@ def main(args = None):
     from gtotree.utils.misc import phase_stats
     from gtotree.utils.misc.stages import PipelineStage
 
+    from gtotree.cli.common import stop_at_once_on_a_second_ctrl_c
+    stop_at_once_on_a_second_ctrl_c()
+
     print(gtotree_header())
 
     run_data = None
@@ -85,6 +88,9 @@ def main(args = None):
 
         copy_log_function(run_data)
 
+    except KeyboardInterrupt:
+        _report_interrupted(run_data)
+
     except Exception:
         # the run log only ever got what the reporting functions printed; an
         # unexpected crash's traceback went to the terminal alone, so nothing in the
@@ -97,6 +103,28 @@ def main(args = None):
         if run_data is not None:
             phase_stats.write_tsv(run_data.run_files_dir)
         phase_stats.report()
+
+
+def _report_interrupted(run_data):
+    """
+    A ctrl-c ends the run with a short note rather than a traceback (which looks like
+    a crash). Each stage saves what it finished, so once the output directory is set
+    up, rerunning the same command with `-R` picks up from there.
+    """
+    from gtotree.utils.misc.messaging import report_early_exit, report_very_early_exit
+
+    print("")
+    if run_data is None:
+        report_very_early_exit("Interrupted by user.", "yellow", leading_newline=False)
+
+    message = ("Interrupted by user. To pick up where this run left off, rerun the "
+               "same command with `-R` added.")
+    try:
+        report_early_exit(run_data, message, "yellow")
+    except OSError:
+        # the message is out; only the log copy failed (e.g., interrupted before its
+        # directory was made)
+        sys.exit(1)
 
 
 def _write_traceback_to_runlog():

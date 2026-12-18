@@ -63,6 +63,37 @@ def wrap_help(text, margin=30):
     return textwrap.fill(cleaned_text, width=help_width)
 
 
+def stop_at_once_on_a_second_ctrl_c():
+    """
+    The first ctrl-c raises KeyboardInterrupt as usual, so the run is wound down and
+    reported politely; any further one stops the process right away.
+
+    Without this, a second SIGINT arriving while the first is still unwinding (a
+    second press, or `timeout`, which signals the process and its group) can land
+    inside threading's lock handling in concurrent.futures.wait() and end the run with
+    a RuntimeError ("release unlocked lock") traceback instead. Stopping at once is
+    safe for resuming: run-data.json and the other resume state are written atomically.
+    """
+    import os
+    import signal
+
+    interrupted = False
+
+    def handler(signum, frame):
+        nonlocal interrupted
+        if interrupted:
+            os.write(2, b"\n  Stopped.\n\n")
+            os._exit(130)
+            return  # (only reached when os._exit is stubbed out in tests)
+        interrupted = True
+        raise KeyboardInterrupt
+
+    # (handlers can only be set from the main thread)
+    import threading
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGINT, handler)
+
+
 def run_subcommand_main(parser, driver, *program_errors):
     """
     The shared body of a `gtt` subcommand's main(): parse, run, translate exceptions.
@@ -93,6 +124,8 @@ def run_subcommand_main(parser, driver, *program_errors):
         sys.exit(0)
 
     args = parser.parse_args()
+
+    stop_at_once_on_a_second_ctrl_c()
 
     try:
         driver(args)

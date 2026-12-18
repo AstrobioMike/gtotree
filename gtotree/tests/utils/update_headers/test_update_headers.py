@@ -398,11 +398,10 @@ def _snapshot(directory):
 
 class TestArgChecks:
 
-    def test_both_taxonomies_at_once_is_refused(self, tmp_path):
+    def test_both_taxonomies_at_once_are_accepted(self, tmp_path):
         args = _args(tmp_path, tmp_path / "out",
                      add_gtdb_tax=True, add_ncbi_tax=True)
-        with pytest.raises(UpdateHeadersError, match="one or the other"):
-            cli.check_args(args)
+        cli.check_args(args)
 
     def test_an_unknown_rank_is_refused(self, tmp_path):
         args = _args(tmp_path, tmp_path / "out",

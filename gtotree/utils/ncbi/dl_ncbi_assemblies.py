@@ -46,6 +46,7 @@ from gtotree.utils.taxonomy.get_accs_shared import (ASSEMBLY_LEVELS,
 from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_accessions,
                                                    expand_wanted_ref_tax,
                                                    check_quality_floor_targets,
+                                                   settle_source,
                                                    WantedRefTaxError)
 from gtotree.utils.taxonomy.exclusion_list import (load_exclusion_cores,
                                                    exclusion_list_help)
@@ -127,8 +128,9 @@ def build_parser(parent_subparsers=None, show_detailed=False):
         "--source",
         type=str.lower,
         choices=SOURCE_CHOICES,
-        default="gtdb",
-        help="Which taxonomy to pull `-w` targets from (default: gtdb)",
+        default=None,
+        help=("Which taxonomy to pull `-w` targets from (default: gtdb; eukaryotic "
+              "`-w` targets switch it to ncbi)"),
     )
 
     selection.add_argument(
@@ -353,6 +355,12 @@ def preflight_checks(args):
                            ii="    ", si="    ", width=100, trailing_newline=True)
             sys.exit(1)
 
+    # `--source` as given, or NCBI when it wasn't and every `-w` target is eukaryotic
+    try:
+        settle_source(args)
+    except WantedRefTaxError as err:
+        _exit_with(str(err))
+
     if (getattr(args, "assembly_level", None)
             and getattr(args, "source", "gtdb") == "gtdb"):
         report_message("`--assembly-level` is only applicable with `--source ncbi`. "
@@ -457,7 +465,8 @@ def resolve_targets(args):
             assembly_levels=parse_assembly_levels(getattr(args, "assembly_level", None)))
     except WantedRefTaxError as err:
         _exit_with(str(err))
-    expansion_note = " ".join(notes) or None
+    source_note = getattr(args, "source_note", None)
+    expansion_note = " ".join(([source_note] if source_note else []) + notes) or None
 
     kwargs = _selection_kwargs(args)
     selections = []

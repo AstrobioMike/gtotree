@@ -162,8 +162,8 @@ options (`--min-completeness`, `--max-contamination`, `--percent-single-copy`,
 `--min-pfam-coverage`, `--max-shared-protein-percent`).
 
 
-For a set built from eukaryotes, gather the genomes with `--source ncbi` (GTDB holds no
-eukaryotes) and add `--write-ref-proteins`, as for `Fungi` above, e.g.:
+For a set built from eukaryotes, the genomes come from NCBI (`--source ncbi` is used automatically 
+when every `-w` target is eukaryotic); we also need to add `--write-ref-proteins`, as for `Fungi` above, e.g.:
 
 ```bash
 gtt gen-scg-hmms -w Ascomycota --source ncbi --ncbi-section refseq --derep-rank genus \

@@ -6,6 +6,7 @@
 - `-w Fungi` (with `--source ncbi`), expanded to all fungal phyla
 - a run whose `-w` genomes are all fungi auto-selects a new prepackaged `Fungi` SCG HMM set
 - SCG-sets built from eukaryotes can ship reference proteins (`gtt gen-scg-hmms --write-ref-proteins`); with such a set, target genes are found with miniprot, then passed to the HMM screening, rather than all genes being called first with prodigal
+- `--add-gtdb-tax` and `--add-ncbi-tax` can both be specified. GTDB will take priority, but things only in NCBI (e.g., euks) will still get their NCBI taxonomy added rather than not getting anything
 
 ---
 

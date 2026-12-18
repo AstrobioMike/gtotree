@@ -25,6 +25,7 @@ class _RunData:
     def __init__(self, accs):
         self._accs = accs
         self.mapping_dict = {}
+        self.tax_info_dict = {}
 
     def remaining_ncbi_accs(self):
         return self._accs

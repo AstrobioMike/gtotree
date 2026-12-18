@@ -18,9 +18,14 @@ def update_mapping_dict_with_gtdb_tax_info(args, run_data):
 
     tax_rows = subset_gtdb_info(run_data)
 
-    run_data.tax_info_dict = tax_rows
-
+    # with both `-D` and `-t`, GTDB goes first, and NCBI only fills in the genomes GTDB
+    # doesn't have (e.g., eukaryotes): those GTDB already covered keep its lineage
     for input_acc, ranks in tax_rows.items():
+        if input_acc in run_data.tax_info_dict:
+            continue
+        ranks["source"] = "GTDB"
+        run_data.tax_info_dict[input_acc] = ranks
+
         if input_acc in run_data.mapping_dict:
             continue
 

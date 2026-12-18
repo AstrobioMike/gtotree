@@ -45,6 +45,7 @@ from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_access
                                                    reps_only_for,
                                                    resolved_gtdb_section,
                                                    expand_wanted_ref_tax,
+                                                   settle_source,
                                                    WantedRefTaxError)
 from gtotree.utils.misc.general import (ToolsUsed, GenomeData,
                                    read_single_column_file,
@@ -248,7 +249,20 @@ def primary_args_validation(args):
     check_target_id_formats(args)
     args = check_input_genome_files(args)
     args = check_output_dir(args)
+    args = settle_wanted_ref_tax_source(args)
     return args
+
+
+def settle_wanted_ref_tax_source(args):
+    """
+    Settle `--source` before anything reads it: as given, or NCBI when it wasn't
+    given and every `-w` target is eukaryotic (see wanted_ref_tax.choose_source)
+    """
+    try:
+        return settle_source(args)
+    except WantedRefTaxError as err:
+        report_message(str(err))
+        report_very_early_exit(suggest_help=True)
 
 
 TARGET_ID_FILES = (
@@ -410,11 +424,6 @@ def check_lineage(args):
                        "`--add-gtdb-tax` or `--add-ncbi-tax` flags were provided to indicate which taxonomy to use.")
         report_very_early_exit(suggest_help=True)
 
-    if args.add_ncbi_tax and args.add_gtdb_tax:
-        report_message("You've specified to add taxonomic info based on both GTDB and NCBI taxonomies. "
-                       "Please choose one or the other.")
-        report_very_early_exit(suggest_help=True)
-
 
 TREE_PROGRAM_EXECUTABLES = {
     "FastTree":     "FastTree",
@@ -548,7 +557,8 @@ def select_wanted_ref_tax(args, previous_run_data=None):
         report_message(str(err))
         report_very_early_exit(suggest_help=True)
 
-    for note in notes:
+    source_note = getattr(args, "source_note", None)
+    for note in ([source_note] if source_note else []) + notes:
         report_message(note, color=None, ii="    ", si="    ", newline=False)
         print("")
 

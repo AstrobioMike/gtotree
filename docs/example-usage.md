@@ -49,7 +49,7 @@ Note there's no `-H` in the command above. Because we specified a wanted referen
 On a standard laptop, using 16 jobs (`-j 16`), this takes about 2.5 minutes. If we wanted to force a specific SCG-set, we'd add `-H` – e.g., with the much smaller `-H Universal-Hug-et-al` set it takes about 30 seconds.
 
 ### Adding taxonomy to the labels
-It is also typically useful to add taxonomic information to the labels in the tree, with `--add-gtdb-tax` (or `--add-ncbi-tax` to use NCBI's). And since all of these genomes are from the same genus, the higher ranks would just be redundant, so we can tell GToTree to only put the genus and species in the labels with `--lineage-ranks`. Here that is all together, also setting the number of jobs to run in parallel (`-j`) and naming the output directory (`-o`):
+It is also typically useful to add taxonomic information to the labels in the tree, with `--add-gtdb-tax` (or `--add-ncbi-tax` to use NCBI's; given together, each genome gets GTDB's lineage where GTDB has it and NCBI's otherwise, e.g., for eukaryotes). And since all of these genomes are from the same genus, the higher ranks would just be redundant, so we can tell GToTree to only put the genus and species in the labels with `--lineage-ranks`. Here that is all together, also setting the number of jobs to run in parallel (`-j`) and naming the output directory (`-o`):
 
 ```bash
 gtotree -w Alteromonas -f my-new-genome.fasta \

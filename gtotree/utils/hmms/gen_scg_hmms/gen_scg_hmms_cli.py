@@ -256,9 +256,10 @@ def build_parser(parent_subparsers=None):
     selection.add_argument(
         "--source",
         type=str.lower,
-        default="gtdb",
+        default=None,
         choices=["gtdb", "ncbi"],
-        help=("Which taxonomy source to select genomes from (default: gtdb)"),
+        help=("Which taxonomy source to select genomes from (default: gtdb"
+              "; eukaryotic `-w` targets switch it to ncbi)"),
         action="store",
     )
 
@@ -1164,6 +1165,10 @@ def gen_scg_hmms(args):  # pragma: no cover
 
     if args.from_run:
         return gen_scg_hmms_from_run(args)
+
+    # `--source` as given, or NCBI when it wasn't and every `-w` target is eukaryotic
+    from gtotree.utils.taxonomy.wanted_ref_tax import settle_source
+    args = settle_source(args)
 
     out_dir, work_dir = setup_output_dir(args)
 
