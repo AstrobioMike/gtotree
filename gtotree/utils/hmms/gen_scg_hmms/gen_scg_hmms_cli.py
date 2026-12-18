@@ -319,7 +319,8 @@ def build_parser(parent_subparsers=None):
         default=None,
         type=float,
         help=("Minimum estimated completeness for a genome to be "
-              "eligible, between 0 and 100 (default: None)."),
+              "eligible, between 0 and 100 (default: None). Not accepted with `-w` "
+              "targets that select eukaryotes, which NCBI has no checkm values for."),
         action="store",
     )
 
@@ -329,7 +330,8 @@ def build_parser(parent_subparsers=None):
         default=None,
         type=float,
         help=("Maximum estimated contamination for a genome to be "
-              "eligible (default: None)."),
+              "eligible (default: None). Not accepted with `-w` targets that select "
+              "eukaryotes, which NCBI has no checkm values for."),
         action="store",
     )
 

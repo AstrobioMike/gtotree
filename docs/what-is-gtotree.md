@@ -10,7 +10,7 @@ GToTree is a program that aims to give more researchers the capability to genera
 2. **its automation of the required between-tool tasks**, such as filtering hits by gene-length, filtering out genomes with too few hits to the target genes, aligning and trimming all targets individually before concatenating them together, and swapping genome labels for something more useful (i.e. lineage info at desired ranks rather than just accessions, and/or appending identifiers of characteristics we care about) so we can more easily navigate and explore the final alignment and tree
 3. **its scalability**, making iterating on phylogenomic trees a cinch rather than a project
 
-GToTree also comes packaged with [46 single-copy gene-sets](scg-sets.md) suitable for phylogenomic analysis of different major taxa, and can [build a new one](scg-sets.md#building-your-own) for any group of genomes you give it.
+GToTree also comes packaged with [47 single-copy gene-sets](scg-sets.md) suitable for phylogenomic analysis of different major taxa, and can [build a new one](scg-sets.md#building-your-own) for any group of genomes you give it.
 
 > **The open-access Bioinformatics Journal publication is available [here](https://doi.org/10.1093/bioinformatics/btz188).**
 
@@ -44,12 +44,12 @@ Any combination of the following, with each genome's sequences retrieved and pre
 * **Amino-acid fasta files (`-A`)**: used as they are
 * **GenBank files (`-g`)**: CDSs are extracted if annotated, otherwise they are identified with Prodigal
 
-When the SCG-set being used ships reference proteins (i.e., the eukaryotic sets, like `Fungi`), genes that need to be identified are instead found by aligning those proteins to the genome with the [miniprot](https://github.com/lh3/miniprot) as a gene finder, since Prodigal is built for bacterial and archaeal genes.
+When the SCG-set being used ships reference proteins (i.e., the eukaryotic sets, like `Fungi`), genes that need to be identified are instead found by aligning those proteins to the genome with [miniprot](https://github.com/lh3/miniprot) as a gene finder. This is because there really isn't a lightweight gene caller for eukaryotes still, so finding them was the better path at this point in time.
 
 ### Identify target genes
 
 * GToTree searches each genome for the target genes of the specified single-copy gene-set with HMMER3 (via [pyhmmer](https://pyhmmer.readthedocs.io/)), using each profile's own gathering cutoff
-* 46 SCG-sets are packaged with the software, listed on the [SCG-sets page](scg-sets.md) and by running `gtt hmms`, and one is picked automatically when `-w` is used without `-H`
+* 47 SCG-sets are packaged with the software, listed on the [SCG-sets page](scg-sets.md) and by running `gtt hmms`, and one is picked automatically when `-w` is used without `-H`
 * a table of hits per target-gene per genome is written out (`SCG-hit-counts.tsv`)
 
 ### Optionally identify additional target genes of interest

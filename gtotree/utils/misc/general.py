@@ -972,6 +972,7 @@ def resolve_input_genomes(args, run_data, error_cls):
     # the GTDB/NCBI asset modules, and this module is imported by almost everything
     from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_accessions,
                                                        expand_wanted_ref_tax,
+                                                       check_quality_floor_targets,
                                                        reps_only_for)
     from gtotree.utils.taxonomy.exclusion_list import load_exclusion_cores
     from gtotree.utils.misc.messaging import (input_genome_source_lines,
@@ -981,6 +982,12 @@ def resolve_input_genomes(args, run_data, error_cls):
     selections = []
     total_excluded = 0
     exclude_cores = load_exclusion_cores(getattr(args, "exclusion_list", None))
+    check_quality_floor_targets(
+        args.source, wanted_ref_tax_list(args),
+        min_completeness=getattr(args, "min_completeness", None),
+        max_contamination=getattr(args, "max_contamination", None),
+        target_rank=getattr(args, "target_rank", None),
+        target_domain=getattr(args, "target_domain", None))
     wanted, expansion_notes, optional = expand_wanted_ref_tax(
         args.source, wanted_ref_tax_list(args),
         ncbi_section=getattr(args, "ncbi_section", "refseq"))

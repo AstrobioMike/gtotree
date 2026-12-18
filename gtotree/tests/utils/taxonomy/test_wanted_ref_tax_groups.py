@@ -155,3 +155,56 @@ def test_a_groups_phyla_get_no_per_phylum_size_advice(assets):
         building_tree=True, within_group=True)
     assert any("reference genome(s) selected" in w for w in named.warnings)
     assert not any("reference genome(s) selected" in w for w in grouped.warnings)
+
+
+class TestQualityFloorOnEukaryotes:
+    """NCBI records checkm values for virtually no eukaryotes, so a floor on a `-w`
+    that reaches them stops up front instead of emptying (or quietly thinning) the
+    selection"""
+
+    def test_names_the_eukaryotic_targets_as_given(self, assets):
+        assert wrt.eukaryotic_targets("ncbi", ["Fungi", "Ascomycota", "Bphy",
+                                               "Homo sapiens"]) == [
+            "Fungi", "Ascomycota", "Homo sapiens"]
+
+    def test_all_counts_when_the_table_holds_eukaryotes(self, assets):
+        assert wrt.eukaryotic_targets("ncbi", ["all"]) == ["all"]
+
+    def test_gtdb_never_reaches_eukaryotes(self, assets):
+        assert wrt.eukaryotic_targets("gtdb", ["Fungi", "Ascomycota"]) == []
+
+    def test_an_unknown_taxon_is_left_for_the_selection_to_report(self, assets):
+        assert wrt.eukaryotic_targets("ncbi", ["Nonexistentium"]) == []
+
+    @pytest.mark.parametrize("floor", [{"min_completeness": 90},
+                                       {"max_contamination": 5}])
+    def test_a_floor_on_a_eukaryotic_target_stops(self, assets, floor):
+        with pytest.raises(WantedRefTaxError, match="'Fungi'"):
+            wrt.check_quality_floor_targets("ncbi", ["Fungi"], **floor)
+
+    def test_a_mixed_run_stops_and_names_only_the_eukaryotes(self, assets):
+        with pytest.raises(WantedRefTaxError) as err:
+            wrt.check_quality_floor_targets("ncbi", ["Bphy", "Ascomycota"],
+                                            min_completeness=90, max_contamination=5)
+        message = str(err.value)
+        assert "'Ascomycota'" in message and "Bphy" not in message
+        assert "`--min-completeness` and `--max-contamination`" in message
+
+    def test_prokaryotes_alone_pass(self, assets):
+        wrt.check_quality_floor_targets("ncbi", ["Bphy"], min_completeness=90)
+
+    def test_no_floor_no_check(self, assets, monkeypatch):
+        monkeypatch.setattr(wrt, "eukaryotic_targets",
+                            lambda *a, **k: pytest.fail("shouldn't look"))
+        wrt.check_quality_floor_targets("ncbi", ["Fungi"])
+
+    def test_gen_scg_hmms_stops_before_selecting_anything(self, assets, monkeypatch):
+        from gtotree.utils.misc import general
+        monkeypatch.setattr(wrt, "resolve_wanted_ref_tax_accessions",
+                            lambda *a, **k: pytest.fail("selection ran"))
+        args = types.SimpleNamespace(source="ncbi", wanted_ref_tax=["Fungi"],
+                                     ncbi_section="refseq", min_completeness=50,
+                                     max_contamination=None, target_rank=None,
+                                     target_domain=None, exclusion_list=None)
+        with pytest.raises(WantedRefTaxError, match="virtually no eukaryotes"):
+            general.resolve_input_genomes(args, None, RuntimeError)

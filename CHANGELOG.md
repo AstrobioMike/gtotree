@@ -1,11 +1,11 @@
 # Change Log
 
-## v2.1.0 (NOT YET RELEASED)
+## v2.1.0 (18-Dec-2026)
 
 ### Added
 - `-w Fungi` (with `--source ncbi`), expanded to all fungal phyla
-- SCG-sets built from eukaryotes can ship reference proteins (`gtt gen-scg-hmms --write-ref-proteins`); with such a set, genes that need finding are found with miniprot instead of called with prodigal
 - a run whose `-w` genomes are all fungi auto-selects a new prepackaged `Fungi` SCG HMM set
+- SCG-sets built from eukaryotes can ship reference proteins (`gtt gen-scg-hmms --write-ref-proteins`); with such a set, target genes are found with miniprot, then passed to the HMM screening, rather than all genes being called first with prodigal
 
 ---
 

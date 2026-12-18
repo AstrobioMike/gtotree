@@ -6,7 +6,9 @@ from gtotree.utils.taxonomy.tax_derep import select_ref_genomes, size_advice
 from gtotree.utils.taxonomy.empty_selection import empty_selection_message
 from gtotree.utils.taxonomy.tax_targets import (expand_all_targets, is_all_target,
                                                 is_expanded_target, group_target,
-                                                group_phyla_in_asset)
+                                                group_phyla_in_asset, domains_in_asset)
+from gtotree.utils.taxonomy.tax_select import (resolve_taxon, TaxonNotFound,
+                                               AmbiguousTaxon, CrossDomainTaxon)
 from gtotree.utils.gtdb.get_gtdb_data import (gtdb_data_table_path,
                                               check_gtdb_location_var_is_set,
                                               report_gtdb_version_info)
@@ -165,6 +167,82 @@ def expand_wanted_ref_tax(source, taxa, ncbi_section=None, assembly_levels=None)
                 expanded.append(name)
 
     return expanded, notes, optional
+
+
+EUKARYOTIC_DOMAIN = "Eukaryota"
+
+
+def eukaryotic_targets(source, taxa, target_rank=None, target_domain=None):
+    """
+    The `-w` targets in `taxa` (as given, before expansion) that select eukaryotes:
+    a eukaryotic group (e.g. 'Fungi'), 'all' when the table holds eukaryotes, or a
+    taxon whose domain is Eukaryota.
+
+    Only reads the taxonomy table, so it's cheap enough to run before any selection.
+    A taxon that doesn't resolve cleanly (not found, ambiguous, in more than one
+    domain) is skipped here; the selection that follows reports it properly.
+    """
+    core_source, table_path = _table_path_for_source(source)
+    if core_source == "gtdb":
+        return []   # GTDB holds only bacteria and archaea
+
+    found = []
+    for taxon in taxa or []:
+        if not str(taxon).strip():
+            continue
+        group = group_target(taxon)
+        if group is not None:
+            if group.domain == EUKARYOTIC_DOMAIN:
+                found.append(group.name)
+            continue
+        if is_all_target(taxon):
+            if EUKARYOTIC_DOMAIN in domains_in_asset(table_path, core_source):
+                found.append(str(taxon).strip())
+            continue
+        try:
+            canonical, _rank, domain = resolve_taxon(table_path, taxon, target_rank,
+                                                     target_domain)
+        except (TaxonNotFound, AmbiguousTaxon, CrossDomainTaxon, ValueError):
+            continue
+        if domain == EUKARYOTIC_DOMAIN:
+            found.append(canonical)
+    return found
+
+
+def check_quality_floor_targets(source, taxa, min_completeness=None,
+                                max_contamination=None, target_rank=None,
+                                target_domain=None):
+    """
+    Stop before selection when a checkm floor is set and `-w` reaches eukaryotes.
+
+    NCBI records checkm values for virtually no eukaryotes (1 of 74,328 in the Nov 2026
+    table), so the floor would remove essentially every eukaryotic genome: leaving
+    nothing (reported as if the floor were just too strict), or dropping them quietly
+    alongside prokaryotes that do have values.
+
+    Raises WantedRefTaxError naming the eukaryotic targets.
+    """
+    if min_completeness is None and max_contamination is None:
+        return
+    euks = eukaryotic_targets(source, taxa, target_rank=target_rank,
+                              target_domain=target_domain)
+    if not euks:
+        return
+
+    flags = []
+    if min_completeness is not None:
+        flags.append("`--min-completeness`")
+    if max_contamination is not None:
+        flags.append("`--max-contamination`")
+    flag_text = " and ".join(flags)
+    names = ", ".join(f"'{name}'" for name in euks)
+    which = "it selects" if len(euks) == 1 else "they select"
+    raise WantedRefTaxError(
+        f"NCBI records checkm values for virtually no eukaryotes, so {flag_text} "
+        f"can't be applied to the `-w` target{'s' if len(euks) > 1 else ''} {names} "
+        f"(nearly every eukaryotic genome {which} would be removed). Leave "
+        f"{'it' if len(flags) == 1 else 'them'} off for eukaryotes; "
+        "`--ncbi-section refseq` is the usual stand-in for quality.")
 
 
 def describe_source_version(source):

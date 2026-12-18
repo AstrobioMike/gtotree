@@ -161,6 +161,9 @@ ENTRIES = [
          May be given more than once to pool several taxa (e.g., `-w Bacteria
          -w Archaea`); each is resolved and dereplicated on its own, then merged.
 
+         `-w Fungi` (with `--source ncbi`) expands to the fungal phyla in NCBI's
+         taxonomy, each dereplicated on its own, and auto-selects the `Fungi` SCG-set.
+
          Note: If `-H` is not specified, but `-w` is, the SCG-set will be auto-selected based on
          the taxa provided here. The lowest-rank pre-packaged set covering all of the
          requested taxa will be used. Be sure to specify `-H` specifically if you want to

@@ -45,6 +45,7 @@ from gtotree.utils.taxonomy.get_accs_shared import (ASSEMBLY_LEVELS,
                                                     parse_assembly_levels)
 from gtotree.utils.taxonomy.wanted_ref_tax import (resolve_wanted_ref_tax_accessions,
                                                    expand_wanted_ref_tax,
+                                                   check_quality_floor_targets,
                                                    WantedRefTaxError)
 from gtotree.utils.taxonomy.exclusion_list import (load_exclusion_cores,
                                                    exclusion_list_help)
@@ -205,7 +206,8 @@ def build_parser(parent_subparsers=None, show_detailed=False):
         default=None,
         help=h("Don't include any genomes (from `-w`) below this checkm completeness "
                "(default: None). If set, genomes with no recorded "
-               "value are also excluded."),
+               "value are also excluded. Not accepted with `-w` targets that select "
+               "eukaryotes, which NCBI has no checkm values for."),
     )
 
     selection.add_argument(
@@ -216,7 +218,8 @@ def build_parser(parent_subparsers=None, show_detailed=False):
         default=None,
         help=h("Don't include any genomes (from `-w`) above this checkm contamination "
                "(default: None). If set, genomes with no recorded "
-               "value are also excluded."),
+               "value are also excluded. Not accepted with `-w` targets that select "
+               "eukaryotes, which NCBI has no checkm values for."),
     )
 
     selection.add_argument(
@@ -443,6 +446,12 @@ def resolve_targets(args):
     source = getattr(args, "source", "gtdb")
 
     try:
+        check_quality_floor_targets(
+            source, wanted,
+            min_completeness=getattr(args, "min_completeness", None),
+            max_contamination=getattr(args, "max_contamination", None),
+            target_rank=getattr(args, "target_rank", None),
+            target_domain=getattr(args, "target_domain", None))
         expanded, notes, optional = expand_wanted_ref_tax(
             source, wanted, ncbi_section=getattr(args, "ncbi_section", "refseq"),
             assembly_levels=parse_assembly_levels(getattr(args, "assembly_level", None)))
