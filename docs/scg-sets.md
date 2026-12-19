@@ -136,8 +136,7 @@ gtt gen-scg-hmms -w Fungi --source ncbi --ncbi-section refseq --derep-rank genus
   (nucleotide fasta, GenBank files without CDS translations, NCBI genomes without
   proteins), GToTree aligns these to it with
   [miniprot](https://github.com/lh3/miniprot) rather than calling genes with Prodigal,
-  which isn't built for eukaryotic genes. In testing on six RefSeq fungi, miniprot found
-  as many single-copy SCGs as NCBI's own annotated proteins did.
+  which isn't built for eukaryotic genes.
 * **Microsporidia:** these highly reduced parasites carry far fewer of the set's genes (64
   of the 250, single-copy, in a test genome), so the default genome filter (`-G 0.5`)
   removes them from trees. Lower `-G` to keep them, with the trade-off that comes with it.
