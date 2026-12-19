@@ -141,8 +141,7 @@ gtt gen-scg-hmms -w Fungi --source ncbi --ncbi-section refseq --derep-rank genus
 * **Microsporidia:** these highly reduced parasites carry far fewer of the set's genes (64
   of the 250, single-copy, in a test genome), so the default genome filter (`-G 0.5`)
   removes them from trees. Lower `-G` to keep them, with the trade-off that comes with it.
-* **Mitochondria:** none of the fungal mitochondrially encoded gene families made the set,
-  so the SCGs are nuclear.
+* **Mitochondria:** none of the fungal genes annotated as coming from mitochondria were hit or included.
 
 A run whose `-w` genomes are all fungi selects `Fungi` automatically; with other
 eukaryotes or with prokaryotes in the mix, it falls back to `Universal-Hug-et-al`.
