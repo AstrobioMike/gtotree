@@ -54,9 +54,25 @@ def main():
 
 def midpoint_root_tree(input_tree, output_tree):
 
-    tree = dendropy.Tree.get(path = input_tree, schema = "newick", preserve_underscores = True)
-    tree.reroot_at_midpoint()
+    tree = dendropy.Tree.get(path = input_tree, schema = "newick", preserve_underscores = True,
+                             rooting = "force-unrooted")
+
+    # a support value (e.g. "0.95" in "(A,B)0.95") belongs to the split made by the branch
+    # above its node, but dendropy keeps it on the node, and rerooting turns the branches
+    # between the old and new roots upside down, which would leave those nodes' values on
+    # the wrong splits. This was a problem when i first released v2. This little dance deals with it.
+    # Each value is noted by its split first and put back by it after
+    # (the tree is treated as unrooted both times intentionally, so the splits are numbered the same way)
     tree.encode_bipartitions()
+    supports = {node.edge.split_bitmask: node.label for node in tree.preorder_internal_node_iter()}
+
+    tree.reroot_at_midpoint()
+
+    tree.is_rooted = False
+    tree.encode_bipartitions(collapse_unrooted_basal_bifurcation = False)
+    for node in tree.preorder_internal_node_iter():
+        node.label = supports.get(node.edge.split_bitmask)
+
     tree.write(path = output_tree, schema = "newick", suppress_rooting = True, unquoted_underscores = True)
 
 

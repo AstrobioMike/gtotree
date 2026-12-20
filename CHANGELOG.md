@@ -1,14 +1,19 @@
 # Change Log
 
+## v2.1.2 (19-Dec-2026)
+
+### Fixed
+- the mid-point rooted trees were mixing up some bootstrap values near the root the way i was doing it with dendropy, that should be fixed now. Thank you to Nico Salmaso for noticing this and letting me know!
+
+---
+
 ## v2.1.1 (19-Dec-2026)
 
 ### Changed
 - `--add-gtdb-tax` and `--add-ncbi-tax` can both be specified. GTDB will take priority, but things only in NCBI (e.g., euks) will still get their NCBI taxonomy added rather than not getting anything
 - --source now picks NCBI automatically for eukaryote-only -w runs, and the mixed cases stop with guidance.
 
-
 ---
-
 
 ## v2.1.0 (18-Dec-2026)
 
@@ -16,7 +21,6 @@
 - `-w Fungi` (with `--source ncbi`), expanded to all fungal phyla
 - a run whose `-w` genomes are all fungi auto-selects a new prepackaged `Fungi` SCG HMM set
 - SCG-sets built from eukaryotes can ship reference proteins (`gtt gen-scg-hmms --write-ref-proteins`); with such a set, target genes are found with miniprot, then passed to the HMM screening, rather than all genes being called first with prodigal
-
 
 ---
 
