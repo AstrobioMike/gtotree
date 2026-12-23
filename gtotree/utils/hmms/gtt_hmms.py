@@ -312,7 +312,8 @@ def report_available_scg_sets_grouped(hmm_data_dir, df):
 
 
 def print_footer(hmm_data_dir):
-    table_path = os.path.join(hmm_data_dir, "hmm-sources-and-info.tsv")
+    from gtotree.utils.hmms.scg_hmms_setup import place_hmm_summary_table
+    table_path = place_hmm_summary_table(hmm_data_dir)
     print(f"\n    Details of each can be found in: \n      {table_path}\n")
 
 

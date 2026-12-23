@@ -41,6 +41,19 @@ def check_and_report_env_variables():
         print(f"\t  {variable:<30} {paths[variable]:>10}")
     print()
 
+    # outside an activated conda environment the variables aren't set, and GToTree
+    # picks the locations itself (see data_dirs.py); say so, and how to move them
+    from gtotree.utils.misc.data_dirs import (filled_in, ORIGIN_DESCRIPTIONS,
+                                              UMBRELLA_VARIABLE)
+    if filled_in:
+        origins = sorted({ORIGIN_DESCRIPTIONS[o] for o in filled_in.values()})
+        wprint(f"{len(filled_in)} of these were not set in the environment (as when "
+               "running in a container or without activating the conda environment), "
+               f"so GToTree chose the location: {', '.join(origins)}.")
+        wprint(f"To put them all somewhere else, set the '{UMBRELLA_VARIABLE}' "
+               "environment variable to a writable directory.")
+        print()
+
     for variable, writable in writable_dict.items():
         if not writable:
             report_message(
@@ -161,9 +174,11 @@ def modify_conda_activate_startup_script(paths_dict):
             "script to store the locations in :(",
             "yellow",
         )
-        wprint("GToTree's managed data locations are set up by its conda package. If "
-               "you installed another way, set the variables yourself in your shell "
-               "startup file:")
+        wprint("Outside a conda environment (e.g., in a container), set the "
+               "'GTOTREE_DATA_DIR' environment variable to a writable directory "
+               "instead, and GToTree will keep all of its data under it. Without it, "
+               "data goes in ~/.local/share/gtotree/.")
+        wprint("The individual locations can also still be set one by one with:")
         print("        " + ", ".join(ENV_VARIABLES) + "\n")
         sys.exit(1)
 

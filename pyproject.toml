@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gtotree"
-version = "2.2.0"
+version = "2.2.1"
 description = "A user-friendly workflow for phylogenomics"
 readme = "README.md"
 license = { text = "GPLv3" }
@@ -17,6 +17,7 @@ include = ["gtotree*"]
 
 [tool.setuptools.package-data]
 "gtotree.tests" = ["data/*"]
+"gtotree.data" = ["*.tsv"]
 
 [project.scripts]
 gtotree = "gtotree.main:main"

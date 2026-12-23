@@ -61,6 +61,28 @@ gtt data get kofamscan-data
 
 And adding `-f`/`--force-update` will re-download something already present, which can be good if you want to make sure you have the latest available.
 
+### Running in a container, or without activating the conda environment
+
+The data locations above are set when the conda environment is activated. When GToTree is run without that (in a Docker, Singularity, or Apptainer container, for instance the [biocontainers image](https://quay.io/repository/biocontainers/gtotree), or through `conda run`), it picks the locations itself: either the install's own data area if that is writable, otherwise `~/.local/share/gtotree/`.
+
+To put the data somewhere else, such as shared storage for a pipeline, set `GTOTREE_DATA_DIR` to a writable directory and everything is kept under it, e.g.:
+
+```bash
+export GTOTREE_DATA_DIR=/path/to/gtotree-data
+singularity exec -B /path/to/gtotree-data gtotree.sif gtotree -w Thermotogota -o my-tree
+```
+
+(The `-B` makes that directory visible inside the container. Singularity and Apptainer only bind the home and current directories by default.)
+
+With Docker, the install's data area is writable but lives inside the container, so it's gone when the container exits and the data would be downloaded again on every `docker run`. Mounting a directory and pointing `GTOTREE_DATA_DIR` at it should keep the data between runs, e.g.:
+
+```bash
+docker run --rm -v /path/to/gtotree-data:/gtotree-data -e GTOTREE_DATA_DIR=/gtotree-data \
+    -v $PWD:/work -w /work quay.io/biocontainers/gtotree:<tag> gtotree -w Thermotogota -o my-tree
+```
+
+`gtt data locations check` reports the locations in use either way.
+
 ---
 
 ## Test run

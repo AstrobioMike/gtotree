@@ -86,7 +86,7 @@ it and uses to find genes in genomes that need them found (see
 
 More information on each — including the specific Pfam accessions in every set — is in the
 `hmm-sources-and-info.tsv` file
-[here](https://github.com/AstrobioMike/GToTree/blob/master/hmm_sets/hmm-sources-and-info.tsv),
+[here](https://github.com/AstrobioMike/GToTree/blob/master/gtotree/data/hmm-sources-and-info.tsv),
 and in the GToTree installed location (see `gtt hmms`).
 
 ## How these were generated

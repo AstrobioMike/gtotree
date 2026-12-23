@@ -667,7 +667,15 @@ def download_prepackaged_hmm(dest_path, hmm_arg):
 
     print(color_text(f"    Downloading the prebuilt \"{hmm_arg}\" HMM set (only needs to be done once)...\n", "yellow"))
 
-    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    try:
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    except OSError:
+        # e.g. a shared conda install this user can't write to: the directory is only
+        # made on first use, so this is where that shows up
+        report_message(f"The HMM data location can't be created:\n{os.path.dirname(dest_path)}", "red")
+        report_message("Use `gtt data locations check` and `gtt data locations set` to check and configure.")
+        report_early_exit(None, copy_log=False)
+    place_hmm_summary_table(os.path.dirname(dest_path))
 
     try:
         download_with_tqdm(target_hmm_url, f"        {hmm_arg} HMM file", dest_path)
@@ -676,11 +684,41 @@ def download_prepackaged_hmm(dest_path, hmm_arg):
         report_early_exit(None, copy_log=False)
 
 
+HMM_SUMMARY_TABLE_FILENAME = "hmm-sources-and-info.tsv"
+
+
+def hmm_summary_table_path():
+    """
+    The table describing the packaged SCG-sets. It ships inside the gtotree package
+    rather than in GToTree_HMM_dir, so it's there however GToTree was installed and
+    wherever that directory points (it only holds the downloaded HMM files).
+    """
+    from importlib.resources import files
+    return str(files("gtotree.data").joinpath(HMM_SUMMARY_TABLE_FILENAME))
+
+
+def place_hmm_summary_table(hmm_data_dir):
+    """
+    Keep a copy of the packaged table beside the downloaded HMM files, wherever that
+    directory is, so it's somewhere people will look. It's only ever a copy of the
+    packaged one (replaced when they differ); nothing reads it. Returns the path to
+    point people at: the copy, or the packaged file if the copy couldn't be written.
+    """
+    import filecmp
+    import shutil
+    source = hmm_summary_table_path()
+    dest = os.path.join(hmm_data_dir, HMM_SUMMARY_TABLE_FILENAME)
+    try:
+        if not os.path.isfile(dest) or not filecmp.cmp(source, dest, shallow=False):
+            shutil.copyfile(source, dest)
+        return dest
+    except OSError:
+        return source
+
+
 def read_in_hmm_summary_table():
-    hmm_data_dir = check_hmm_location_var_is_set()
-    hmm_table_path = os.path.join(hmm_data_dir, "hmm-sources-and-info.tsv")
     import pandas as pd # type: ignore
-    df = pd.read_csv(hmm_table_path, sep='\t')
+    df = pd.read_csv(hmm_summary_table_path(), sep='\t')
     return(df)
 
 

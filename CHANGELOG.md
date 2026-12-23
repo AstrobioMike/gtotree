@@ -1,5 +1,18 @@
 # Change Log
 
+## v2.2.1 (23-Dec-2026)
+
+### Added
+- GToTree now works without needing a conda environment being activated, e.g., in a Docker/Singularity/Apptainer container or through `conda run` ([#86](https://github.com/AstrobioMike/gtotree/issues/86)). When the data-location variables aren't set, it picks the locations itself (the install's data area if writable, otherwise `~/.local/share/gtotree/`), and a new `GTOTREE_DATA_DIR` variable can point all of them at one directory. Nothing changes for a normal activated conda environment
+
+### Changed
+- the table describing the packaged SCG-sets (`hmm-sources-and-info.tsv`) now ships inside the python package (`gtotree/data/`), and a copy is placed in the HMM data directory the first time an HMM set is downloaded or `gtt hmms` is run. That directory is no longer created at install time
+
+### Fixed
+- moving the HMM data location with `gtt data locations set` no longer breaks `gtt hmms` and packaged SCG-set lookups (the table they read used to be left behind in the old location if relocated)
+
+---
+
 ## v2.2.0 (23-Dec-2026)
 
 ### Changed

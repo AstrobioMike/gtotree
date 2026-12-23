@@ -4,7 +4,7 @@ Publish stage for the pre-built SCG-HMM sets.
 
 Takes a directory of finished `gtt gen-scg-hmms` runs and:
 
-  1. reads each run's outputs to build its row for `hmm_sets/hmm-sources-and-info.tsv`
+  1. reads each run's outputs to build its row for `gtotree/data/hmm-sources-and-info.tsv`
   2. OVERWRITES that table with the current generation's rows
   3. writes a shell script of `gh release upload` commands (a set's reference
      proteins, when it has them, go up with its .hmm)
@@ -298,7 +298,7 @@ def main():
                              "into the table (default: %(default)s)")
     parser.add_argument("--info-table", default=None,
                         help="info table to write (default: "
-                             "<repo-root>/hmm_sets/hmm-sources-and-info.tsv). This is "
+                             "<repo-root>/gtotree/data/hmm-sources-and-info.tsv). This is "
                              "OVERWRITTEN, not merged -- see write_table.")
     parser.add_argument("--gtdb-release", default="NA",
                         help="GTDB release label to record for these sets")
@@ -312,7 +312,7 @@ def main():
         sys.exit(f"No such build root: {args.build_root}")
 
     info_table = args.info_table or os.path.join(
-        os.path.dirname(os.path.dirname(here)), "hmm_sets", "hmm-sources-and-info.tsv")
+        os.path.dirname(os.path.dirname(here)), "gtotree", "data", "hmm-sources-and-info.tsv")
 
     plan = read_plan(args.plan)
     release_url = f"https://github.com/{args.repo}/releases/download/{args.release_tag}"

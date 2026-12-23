@@ -12,6 +12,11 @@ def main(args = None):
 
         args = parser().parse_args()
 
+    # data locations aren't in the environment when run without a conda activation
+    # (containers, `conda run`, a pip install), so fill in any that are missing
+    from gtotree.utils.misc.data_dirs import ensure_data_env
+    ensure_data_env()
+
     # The pipeline's imports (pandas, pyarrow, pyhmmer, biopython, dendropy, ...) take
     # well over half a second, so they're only pulled in once there's a run to do.
     # `-h` and `-v` are handled by the parser above and never get here

@@ -772,7 +772,7 @@ def main():
     repo_root = args.repo_root or os.path.dirname(os.path.dirname(here))
     published_path = os.path.join(
         repo_root, config.get("published", {}).get(
-            "info_table", "hmm_sets/hmm-sources-and-info.tsv"))
+            "info_table", "gtotree/data/hmm-sources-and-info.tsv"))
     published = read_published(published_path)
     new, gone = diff_against_published(plan, published)
 

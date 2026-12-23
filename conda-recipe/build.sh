@@ -3,15 +3,12 @@ set -euo pipefail
 
 ## setting up directories
 mkdir -p ${PREFIX}/share/gtotree/ncbi_assembly_summaries/
-mkdir -p ${PREFIX}/share/gtotree/hmm_sets/
 mkdir -p ${PREFIX}/share/gtotree/gtdb_tax_info/
 mkdir -p ${PREFIX}/share/gtotree/kofamscan_data/
 mkdir -p ${PREFIX}/share/gtotree/pfam_data/
 
 # ncbi assembly summaries added when used, placeholder so location not deleted on creation
 touch ${PREFIX}/share/gtotree/ncbi_assembly_summaries/date-retrieved.txt
-
-# hmms are added when used, we copy a file into that location below, so it won't be deleted upon creation
 
 # gtdb info added when used, placehoder so location not deleted on creation
 touch ${PREFIX}/share/gtotree/gtdb_tax_info/gtdb-data.parquet
@@ -34,7 +31,6 @@ echo 'export Pfam_data_dir=${CONDA_PREFIX}/share/gtotree/pfam_data/' >> ${PREFIX
 echo 'export LC_ALL="en_US.UTF-8"' >> ${PREFIX}/etc/conda/activate.d/gtotree.sh
 echo 'export LANG="en_US.UTF-8"' >> ${PREFIX}/etc/conda/activate.d/gtotree.sh
 
-cp hmm_sets/*.tsv ${PREFIX}/share/gtotree/hmm_sets/
 cp LICENSE ${PREFIX}
 
 ## this is intended to help with users who don't have write access in the conda environment location

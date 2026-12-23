@@ -146,7 +146,7 @@ name = "Nitrospinota"
 # regardless.
 
 [published]
-info_table = "hmm_sets/hmm-sources-and-info.tsv"
+info_table = "gtotree/data/hmm-sources-and-info.tsv"
 
 
 ################################################################################

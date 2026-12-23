@@ -271,6 +271,11 @@ def main():
         Console(stderr=True).print("  Run [cyan]gtt[/cyan] by itself to see available subcommands.\n")
         sys.exit(1)
 
+    # data locations aren't in the environment when run without a conda activation
+    # (containers, `conda run`, a pip install), so fill in any that are missing
+    from gtotree.utils.misc.data_dirs import ensure_data_env
+    ensure_data_env()
+
     # rewrite argv so the target module's parser sees the right program name
     sys.argv = [f"gtt {subcommand}"] + sys.argv[2:]
     module = importlib.import_module(SUBCOMMAND_MAP[subcommand])
