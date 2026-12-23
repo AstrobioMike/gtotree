@@ -101,6 +101,15 @@ def _gtdb_rows(n_groups, per_group):
     return rows
 
 
+def _gtdb_rows_with_type_species(n_groups, per_group):
+    """_gtdb_rows plus the type-species flag, set on genomes that are NOT each
+    group's most complete one, some of them below the quality gate"""
+    rows = _gtdb_rows(n_groups, per_group)
+    for n, row in enumerate(rows):
+        row["gtdb_type_species_of_genus"] = "t" if n % 5 == 0 else "f"
+    return rows
+
+
 def _scalar_best(rows, rank, spec):
     best = {}
     for row in rows:
@@ -129,6 +138,39 @@ def test_batched_derep_picks_what_the_all_at_once_loop_did(tmp_path, monkeypatch
     assert accs == _scalar_best(rows, "class", tax_select.SOURCES["gtdb"])
     assert n_groups == 7
     assert attrition.n_after_floor == len(rows)
+
+
+def test_columnar_derep_prefers_the_type_species_like_the_row_loop(tmp_path):
+    rows = _gtdb_rows_with_type_species(n_groups=9, per_group=13)
+    path = tmp_path / "gtdb.parquet"
+    pq.write_table(pa.Table.from_pylist(rows), str(path))
+    spec = tax_select.SOURCES["gtdb"]
+
+    fast, *_ = tax_derep.derep(str(path), "gtdb", "phylum", "Testophyla", "class")
+    slow, *_ = tax_derep.derep(str(path), "gtdb", "phylum", "Testophyla", "class",
+                               pick=_loop_quality)
+    expected = _scalar_best(rows, "class", spec)
+    assert fast == slow == expected
+
+    # and the flag is what decided it: the picks differ from the ones made without it
+    flags = {r[spec.acc_col]: r["gtdb_type_species_of_genus"] for r in rows}
+    assert any(flags[a] == "t" for a in fast)
+    plain = _gtdb_rows(n_groups=9, per_group=13)
+    assert fast != _scalar_best(plain, "class", spec)
+
+
+def test_derep_works_on_a_gtdb_table_without_the_type_species_column(tmp_path):
+    """Tables downloaded before the column was added don't have it"""
+    rows = _gtdb_rows(n_groups=4, per_group=6)
+    path = tmp_path / "gtdb.parquet"
+    pq.write_table(pa.Table.from_pylist(rows), str(path))
+    spec = tax_select.SOURCES["gtdb"]
+
+    assert tax_derep.present_type_col(str(path), spec) is None
+    fast, *_ = tax_derep.derep(str(path), "gtdb", "phylum", "Testophyla", "class")
+    slow, *_ = tax_derep.derep(str(path), "gtdb", "phylum", "Testophyla", "class",
+                               pick=_loop_quality)
+    assert fast == slow == _scalar_best(rows, "class", spec)
 
 
 def test_batched_derep_counts_the_quality_floor_across_batches(tmp_path, monkeypatch):

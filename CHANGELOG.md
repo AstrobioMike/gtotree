@@ -1,5 +1,12 @@
 # Change Log
 
+## v2.2.0 (23-Dec-2026)
+
+### Changed
+- `--derep-rank` with `--source gtdb` now picks a genome that is a type species of a genus first when a targetgroup has one available (it still has to be at least 85% complete and at most 10% contaminated), then followed by the preference of RefSeq reference genomes (which has been in since v2). This will change some of the genome selections (maybe around 5% of the derep-selected genomes on average across groups, nothing drastic) compared to before this update. Thank you to Lizzy (@ewilbanks) for the idea and a first draft ([#113](https://github.com/AstrobioMike/gtotree/issues/113))! 
+
+---
+
 ## v2.1.2 (19-Dec-2026)
 
 ### Fixed

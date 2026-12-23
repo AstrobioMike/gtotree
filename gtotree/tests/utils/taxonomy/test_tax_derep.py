@@ -204,6 +204,55 @@ class TestQualityKey:
         assert self._best(list(reversed(rows))) == "GCF_1"
 
 
+class TestTypeSpeciesOfGenus:
+    """
+    GTDB marks genomes of the type species of a genus. Those are picked ahead of
+    everything else, behind the same not-junk gate the reference flag has.
+    """
+
+    def _row(self, acc, type_species="f", ref="", comp="95", cont="1"):
+        return {"ncbi_genbank_assembly_accession": acc,
+                "gtdb_type_species_of_genus": type_species,
+                "ncbi_refseq_category": ref,
+                "checkm2_completeness": comp, "checkm2_contamination": cont}
+
+    def _best(self, rows, spec=GTDB):
+        return min(rows, key=lambda r: quality_key(r, spec))[spec.acc_col]
+
+    def test_the_type_species_beats_a_more_complete_genome(self):
+        rows = [self._row("GCA_placeholder", comp="100", cont="0"),
+                self._row("GCA_type", type_species="t", comp="92", cont="2")]
+        assert self._best(rows) == "GCA_type"
+
+    def test_the_type_species_beats_a_reference_genome(self):
+        rows = [self._row("GCA_ref", ref="reference genome", comp="99", cont="0"),
+                self._row("GCA_type", type_species="t", comp="92", cont="2")]
+        assert self._best(rows) == "GCA_type"
+
+    def test_a_poor_quality_type_species_genome_loses_its_privilege(self):
+        rows = [self._row("GCA_good", comp="99", cont="1"),
+                self._row("GCA_badtype", type_species="t", comp="60", cont="1")]
+        assert self._best(rows) == "GCA_good"
+
+    def test_two_type_species_genomes_compete_on_the_rest_of_the_key(self):
+        """A reference genome among them still wins, then quality decides."""
+        rows = [self._row("GCA_type_a", type_species="t", comp="99"),
+                self._row("GCA_type_ref", type_species="t", ref="reference genome",
+                          comp="90")]
+        assert self._best(rows) == "GCA_type_ref"
+
+    def test_a_row_without_the_column_is_treated_as_not_type(self):
+        """A GTDB table from before the column was added just skips the tier."""
+        rows = [self._row("GCA_a", comp="99"), self._row("GCA_b", comp="90")]
+        for row in rows:
+            del row["gtdb_type_species_of_genus"]
+        assert self._best(rows) == "GCA_a"
+
+    def test_ncbi_has_no_type_species_column(self):
+        assert NCBI.type_col is None
+        assert GTDB.type_col == "gtdb_type_species_of_genus"
+
+
 class TestResolvePicker:
 
     def test_named_pickers_resolve(self):

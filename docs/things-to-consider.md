@@ -73,6 +73,14 @@ One per order is generally fine if the goal is showing where new MAGs fit into a
 
 When `-w` is used, `--derep-rank` defaults to `auto`, which dereplicates to two ranks finer than whatever you targeted. So `-w Archaea` (a domain -> phylum -> class) gives one genome per class. Set it explicitly to go coarser or finer, or use `--derep-rank off` to keep every genome under the taxon.
 
+Which genome represents each group isn't random. Within a group, GToTree takes, in order:
+
+1. a genome of the type species of a genus (GTDB only), so a named, described organism is picked first when there is one
+2. a RefSeq reference genome
+3. the highest estimated completeness, then the lowest contamination
+
+The first two only count for genomes that are at least 85% complete and at most 10% contaminated. The pick is deterministic, so the same command gives the same genomes for a given GTDB or NCBI release.
+
 > **Note for v1 users:** this replaces the old `gtt-subset-GTDB-accessions` helper, which no longer exists. `--derep-rank` does the same job, and does it inside the main run rather than as a separate step on the metadata table.
 
 ---
