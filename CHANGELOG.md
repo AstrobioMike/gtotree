@@ -1,5 +1,13 @@
 # Change Log
 
+
+## v2.2.2 (27-Dec-2026)
+
+### Changed
+- GToTree citation to v2
+
+---
+
 ## v2.2.1 (23-Dec-2026)
 
 ### Added
