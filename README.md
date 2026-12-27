@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<a href="https://doi.org/10.1093/bioinformatics/btz188"><img alt="DOI" src="https://img.shields.io/badge/DOI-10.1093/bioinformatics/btz188-4967ef" height="22"></a>
+<a href="https://doi.org/10.64898/2026.12.10.772863"><img alt="DOI" src="https://img.shields.io/badge/DOI-10.64898/2026.12.10.772863-4967ef" height="22"></a>
 <a href="https://scholar.google.com/citations?view_op=view_citation&citation_for_view=-ONw6lsAAAAJ:_FxGoFyzp5QC"><img alt="Citations" src="https://img.shields.io/badge/Citations-750+-4967ef" height="22"></a>
 <a href="https://astrobiomike.org/gtotree/installation/#conda-quickstart"><img alt="Conda installs" src="https://img.shields.io/badge/Conda%20installs-40k+-4967ef" height="22"></a>
 <a href="https://astrobiomike.org/gtotree/"><img alt="Documentation" src="https://img.shields.io/badge/Docs-astrobiomike.org%2Fgtotree-0f9d8a" height="22"></a>
