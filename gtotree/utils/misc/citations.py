@@ -7,7 +7,7 @@ from importlib.metadata import version
 
 @dataclass
 class CitationsInfo:
-    gtotree = "Lee MD. GToTree: a user-friendly workflow for phylogenomics. Bioinformatics. 2019; (March):1-3. doi.org/10.1093/bioinformatics/btz188\n\n"
+    gtotree = "Lee MD. GToTree v2: a user-friendlier workflow for phylogenomics. bioRxiv. 2026; doi.org/10.64898/2026.12.10.772863\n\n"
     hmmer = (
         "Eddy SR. Accelerated profile HMM searches. PLoS Comput. Biol. 2011; (7)10. doi.org/10.1371/journal.pcbi.1002195\n"
         "Larralde, M., et al. PyHMMER: a Python library binding to HMMER for efficient profile hidden Markov model search. Bioinformatics. 2023. doi.org/10.1093/bioinformatics/btad214\n\n"
